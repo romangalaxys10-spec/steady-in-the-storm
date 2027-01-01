@@ -47,11 +47,11 @@ import com.steadyinthestorm.app.data.Defaults
 import com.steadyinthestorm.app.data.Script
 import com.steadyinthestorm.app.i18n.localizedScript
 import com.steadyinthestorm.app.ui.AccentButton
+import com.steadyinthestorm.app.ui.AdaptiveColumnGrid
 import com.steadyinthestorm.app.ui.LocalAppStrings
 import com.steadyinthestorm.app.ui.BodyText
 import com.steadyinthestorm.app.ui.EditorialTitle
 import com.steadyinthestorm.app.ui.LocalSteadyColors
-import com.steadyinthestorm.app.ui.OnAccent
 import com.steadyinthestorm.app.ui.SecondaryButton
 import com.steadyinthestorm.app.ui.SectionLabel
 import com.steadyinthestorm.app.ui.SteadyCard
@@ -545,40 +545,31 @@ private fun PhrasebookCard(
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        SectionLabel("Zero-Hook Scripts")
-                        Spacer(Modifier.height(4.dp))
-                        EditorialTitle("BIFF & Broken Record Phrasebook", size = 21.sp, lineHeight = 27.sp)
+                        Column(modifier = Modifier.weight(1f)) {
+                            SectionLabel("Zero-Hook Scripts")
+                            Spacer(Modifier.height(4.dp))
+                            EditorialTitle("BIFF & Broken Record Phrasebook", size = 21.sp, lineHeight = 27.sp)
+                        }
+                        LanguageSelector(langMode = langMode, onLangModeChange = onLangModeChange)
                     }
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         SectionLabel("Zero-Hook Scripts")
                         EditorialTitle("BIFF & Broken Record Phrasebook", size = 21.sp, lineHeight = 27.sp)
+                        LanguageSelector(langMode = langMode, onLangModeChange = onLangModeChange)
                     }
                 }
             }
 
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val twoColumns = maxWidth >= 620.dp
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    scripts.chunked(if (twoColumns) 2 else 1).forEach { rowScripts ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            rowScripts.forEach { script ->
-                                ScriptCard(
-                                    script = script,
-                                    onCopy = onCopy,
-                                    onDelete = { onDeleteScript(script.id) },
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                            if (rowScripts.size == 1) {
-                                Spacer(Modifier.weight(1f))
-                            }
-                        }
-                    }
+                val columns = if (maxWidth >= 620.dp) 2 else 1
+                AdaptiveColumnGrid(items = scripts, columns = columns, spacing = 12.dp) { script, itemModifier ->
+                    ScriptCard(
+                        script = script,
+                        onCopy = onCopy,
+                        onDelete = { onDeleteScript(script.id) },
+                        modifier = itemModifier
+                    )
                 }
             }
 
@@ -701,7 +692,7 @@ private fun LanguageSelector(
                 ) {
                     Text(
                         text = title,
-                        color = if (selected) OnAccent else colors.textSecondary,
+                        color = if (selected) colors.onAccent else colors.textSecondary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1

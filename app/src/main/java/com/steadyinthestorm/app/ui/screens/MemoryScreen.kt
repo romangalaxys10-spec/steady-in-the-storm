@@ -43,7 +43,6 @@ import com.steadyinthestorm.app.ui.AccentButton
 import com.steadyinthestorm.app.ui.BodyText
 import com.steadyinthestorm.app.ui.EditorialTitle
 import com.steadyinthestorm.app.ui.LocalSteadyColors
-import com.steadyinthestorm.app.ui.OnAccent
 import com.steadyinthestorm.app.ui.SecondaryButton
 import com.steadyinthestorm.app.ui.SectionLabel
 import com.steadyinthestorm.app.ui.SteadyCard
@@ -302,7 +301,7 @@ private fun MemoryToggleRow(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = OnAccent,
+                checkedThumbColor = colors.onAccent,
                 checkedTrackColor = colors.accent,
                 checkedBorderColor = colors.accent,
                 uncheckedThumbColor = colors.textMuted,

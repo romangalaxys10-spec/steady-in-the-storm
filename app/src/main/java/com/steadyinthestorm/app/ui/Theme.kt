@@ -33,6 +33,7 @@ data class SteadyColors(
     val accent: Color,
     val accentHover: Color,
     val accentSoft: Color,
+    val onAccent: Color,
     val slate: Color,
     val navBg: Color,
     val isDark: Boolean
@@ -42,15 +43,16 @@ val DarkPalette = SteadyColors(
     bgPrimary = Color(0xFF161A20),
     bgElevated = Color(0xFF1F252E),
     bgSubtle = Color(0xFF262E3A),
-    border = Color(0xFF3B4F63),
-    borderMuted = Color(0x733B4F63),
+    border = Color(0xFF4A5F75),
+    borderMuted = Color(0x994A5F75),
     textPrimary = Color(0xFFF2EAE0),
-    textSecondary = Color(0xFFB8C2CC),
-    textMuted = Color(0xFF8795A4),
-    accent = Color(0xFFC46D53),
-    accentHover = Color(0xFFD47B61),
-    accentSoft = Color(0x29C46D53),
-    slate = Color(0xFF3B4F63),
+    textSecondary = Color(0xFFC3CCD6),
+    textMuted = Color(0xFF99A7B6),
+    accent = Color(0xFFE58E72),
+    accentHover = Color(0xFFF0A288),
+    accentSoft = Color(0x33E58E72),
+    onAccent = Color(0xFF1B120E),
+    slate = Color(0xFF4A5F75),
     navBg = Color(0xF0161A20),
     isDark = true
 )
@@ -59,14 +61,15 @@ val LightPalette = SteadyColors(
     bgPrimary = Color(0xFFF7F3EC),
     bgElevated = Color(0xFFFFFFFF),
     bgSubtle = Color(0xFFEFE9DF),
-    border = Color(0xFFCBD5E1),
-    borderMuted = Color(0x383B4F63),
+    border = Color(0xFFB6C2CF),
+    borderMuted = Color(0x99B6C2CF),
     textPrimary = Color(0xFF1B232D),
-    textSecondary = Color(0xFF415060),
-    textMuted = Color(0xFF64748B),
-    accent = Color(0xFFB85D43),
-    accentHover = Color(0xFFA14E36),
-    accentSoft = Color(0x1FB85D43),
+    textSecondary = Color(0xFF3B4A5A),
+    textMuted = Color(0xFF556273),
+    accent = Color(0xFF9C4630),
+    accentHover = Color(0xFF833A27),
+    accentSoft = Color(0x1F9C4630),
+    onAccent = Color(0xFFFFF8F1),
     slate = Color(0xFF3B4F63),
     navBg = Color(0xF2F7F3EC),
     isDark = false
@@ -87,8 +90,6 @@ val LoraFamily = FontFamily(
     Font(R.font.lora_bold, FontWeight.Bold),
     Font(R.font.lora_italic, FontWeight.Normal, FontStyle.Italic)
 )
-
-val OnAccent = Color(0xFFF2EAE0)
 
 private val SteadyTypography = Typography(
     bodyLarge = TextStyle(
@@ -149,9 +150,9 @@ private val SteadyTypography = Typography(
 
 private val DarkScheme = darkColorScheme(
     primary = DarkPalette.accent,
-    onPrimary = OnAccent,
+    onPrimary = DarkPalette.onAccent,
     secondary = DarkPalette.accent,
-    onSecondary = OnAccent,
+    onSecondary = DarkPalette.onAccent,
     background = DarkPalette.bgPrimary,
     onBackground = DarkPalette.textPrimary,
     surface = DarkPalette.bgElevated,
@@ -166,9 +167,9 @@ private val DarkScheme = darkColorScheme(
 
 private val LightScheme = lightColorScheme(
     primary = LightPalette.accent,
-    onPrimary = OnAccent,
+    onPrimary = LightPalette.onAccent,
     secondary = LightPalette.accent,
-    onSecondary = OnAccent,
+    onSecondary = LightPalette.onAccent,
     background = LightPalette.bgPrimary,
     onBackground = LightPalette.textPrimary,
     surface = LightPalette.bgElevated,

@@ -43,6 +43,7 @@ import com.steadyinthestorm.app.ai.QUICK_SOS_FEATURE
 import com.steadyinthestorm.app.ai.QUICK_SOS_FEATURE_LOCAL
 import com.steadyinthestorm.app.ai.REPLY_FEATURE
 import com.steadyinthestorm.app.ai.REPLY_FEATURE_LOCAL
+import com.steadyinthestorm.app.ai.Therapist
 import com.steadyinthestorm.app.ai.extractSection
 import com.steadyinthestorm.app.ai.isDuplicateMemory
 import com.steadyinthestorm.app.ai.languageInstruction
@@ -73,6 +74,7 @@ private val sosNeeds = listOf(
 internal fun QuickSosPanel(
     ai: AiExecutor,
     db: AppDatabase,
+    therapist: Therapist? = null,
     onToast: (String) -> Unit,
     onStartDebrief: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -97,7 +99,7 @@ internal fun QuickSosPanel(
         result = null
         scope.launch {
             try {
-                val system = systemPrompt(ai, QUICK_SOS_FEATURE, QUICK_SOS_FEATURE_LOCAL)
+                val system = systemPrompt(ai, QUICK_SOS_FEATURE, QUICK_SOS_FEATURE_LOCAL, therapist = therapist)
                 val user = buildString {
                     append("What is happening right now:\n").append(situation.trim())
                     append("\n\nWhat I need most: ").append(need)
@@ -238,6 +240,7 @@ private val replyGoals = listOf(
 internal fun ReplyLabPanel(
     ai: AiExecutor,
     db: AppDatabase,
+    therapist: Therapist? = null,
     onAddPhrasebookScript: (label: String, en: String, ru: String) -> Unit,
     onToast: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -263,7 +266,7 @@ internal fun ReplyLabPanel(
         result = null
         scope.launch {
             try {
-                val system = systemPrompt(ai, REPLY_FEATURE, REPLY_FEATURE_LOCAL, languageOverride = language)
+                val system = systemPrompt(ai, REPLY_FEATURE, REPLY_FEATURE_LOCAL, languageOverride = language, therapist = therapist)
                 val user = buildString {
                     append("Partner's message:\n").append(message.trim())
                     append("\n\nContext (optional):\n")
@@ -390,6 +393,7 @@ internal fun ReplyLabPanel(
 internal fun DebriefPanel(
     ai: AiExecutor,
     db: AppDatabase,
+    therapist: Therapist? = null,
     initialSituation: String,
     memoryCount: Int,
     onMemoriesChanged: () -> Unit,
@@ -418,7 +422,7 @@ internal fun DebriefPanel(
         memoryNote = null
         scope.launch {
             try {
-                val system = systemPrompt(ai, DEBRIEF_FEATURE, DEBRIEF_FEATURE_LOCAL)
+                val system = systemPrompt(ai, DEBRIEF_FEATURE, DEBRIEF_FEATURE_LOCAL, therapist = therapist)
                 val user = buildString {
                     append("What happened (facts, as I remember them):\n").append(what.trim())
                     append("\n\nHow I reacted and what I wanted to do:\n")

@@ -10,15 +10,19 @@ A native Android app for conflict coaching. It helps a person stay steady and mo
 - **On-device small LLM.** Runs small models on the phone (SmolLM 135M, Qwen2.5 0.5B, TinyLlama 1.1B, Qwen2.5 1.5B, or a custom `.task` / `.litertlm` file). In this mode nothing is sent to the network.
 - **Six languages.** English, Russian, Hebrew, Arabic, Ukrainian and Georgian, with right-to-left layout for Hebrew and Arabic.
 - **Tools.** Tone Gate, One-Shot Fix, 24-Hour Freeze, Reply Lab, Steady Coach, SOS phrasebook, daily morning and evening loop.
+- **Therapist personas and Roundtable.** Five built-in therapists (Steady, Marcus, Mira, Noor, Elias) each carry their own role, description and persona prompt. Edit them or add your own. Turn on Roundtable to hear two or more therapists answer the same situation one after another, then read a single chair summary that pulls the panel into one plan.
+- **Self-building toolbox.** A growing library of ready-to-send replies, practical suggestions and if-then plans for likely upcoming situations. Add items by hand, tap Grow with AI for a batch, or let the app quietly add one useful item after a cloud chat when Auto Toolbox is on.
+- **Backup and restore.** Export everything (chats, messages, memories, saved guidance, therapists, toolbox, daily loop progress and settings) to a single JSON file on the phone, or push and pull it through a private GitHub or GitLab repository with a personal access token. Import previews the contents and offers merge or replace. Provider API keys are excluded unless you opt in, and remote tokens never leave the phone.
 
 ## Install
 
 Download the latest APK from the Releases page and open it on an Android 8.0 (API 26) or newer phone.
 
 - Package: `com.steadyinthestorm.app`
-- Version: 2.1.0 (version code 3)
-- SHA-256 of `SteadyInTheStorm-v2.1.0.apk`:
-  `a34b7ba41d6deac215aa350c22d6af82b887454bb78fda47ba77684ec5dd91a4`
+- Version: 2.2.0 (version code 4)
+- Debug test build (debug key, not for production): `dist/SteadyInTheStorm-v2.2.0-debug.apk`
+- SHA-256 of the debug test build:
+  `cd38c828b9a3667ce3e9cba6417094e0559bf653fe78ce23cd611f658b507fa2`
 
 ## Build
 
@@ -28,12 +32,16 @@ Requirements: JDK 17 and the Android SDK (platform 35, build-tools 35.0.0).
 ./gradlew :app:assembleRelease
 ```
 
-Release signing reads `signing/keystore.properties` (not included in this repository). Without it, the release build is unsigned.
+Release signing reads `signing/keystore.properties` (not included in this repository). Without it, the release build is unsigned. For a quick installable test build with the debug key:
+
+```
+./gradlew :app:assembleDebug
+```
 
 ## Project layout
 
 - `app/src/main/java/com/steadyinthestorm/app/ai/` — AI providers, prompts, local LLM engine, memory database
-- `app/src/main/java/com/steadyinthestorm/app/data/` — app settings store
+- `app/src/main/java/com/steadyinthestorm/app/data/` — settings store, backup manager and GitHub/GitLab remote backup client
 - `app/src/main/java/com/steadyinthestorm/app/i18n/` — translation engine and language data
 - `app/src/main/java/com/steadyinthestorm/app/ui/` — Compose screens and components
 - `app/src/main/res/` — fonts, launcher icon, localized app name
@@ -43,6 +51,7 @@ Release signing reads `signing/keystore.properties` (not included in this reposi
 - Memories and settings stay on the phone.
 - The app sends data to an AI provider only when you turn on AI mode and add a provider.
 - On-device AI mode sends nothing.
+- Backup files stay wherever you save them. Remote backup tokens are stored only in the app's private preferences on this phone and are never written into the backup JSON.
 
 ## Status
 

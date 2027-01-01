@@ -250,4 +250,154 @@ class Store(context: Context) {
             .remove("custom_scripts")
             .apply()
     }
+
+    fun exportSettings(): JSONObject {
+        val root = JSONObject()
+            .put("theme", theme)
+            .put("language", language)
+            .put("langMode", langMode)
+            .put("freezeEnd", freezeEnd)
+            .put("freezeCompleted", freezeCompleted)
+        val scriptsArray = JSONArray()
+        customScripts().forEach { script ->
+            scriptsArray.put(
+                JSONObject()
+                    .put("id", script.id)
+                    .put("label", script.label)
+                    .put("en", script.en)
+                    .put("ru", script.ru)
+            )
+        }
+        root.put("customScripts", scriptsArray)
+        val auditsObj = JSONObject()
+        audits().forEach { (key, audit) ->
+            auditsObj.put(
+                key,
+                JSONObject()
+                    .put("date", audit.date)
+                    .put("tone", audit.tone)
+                    .put("oneshot", audit.oneshot)
+                    .put("freeze", audit.freeze)
+                    .put("jade", audit.jade)
+                    .put("note", audit.note)
+            )
+        }
+        root.put("audits", auditsObj)
+        val morningsObj = JSONObject()
+        mornings().forEach { (key, morning) ->
+            morningsObj.put(
+                key,
+                JSONObject()
+                    .put("friction", morning.friction)
+                    .put("anchor", morning.anchor)
+                    .put("completedAt", morning.completedAt)
+            )
+        }
+        root.put("mornings", morningsObj)
+        return root
+    }
+
+    fun importSettings(obj: JSONObject, replace: Boolean) {
+        if (replace) {
+            prefs.edit()
+                .remove("audits")
+                .remove("mornings")
+                .remove("freeze_end")
+                .remove("freeze_completed")
+                .remove("custom_scripts")
+                .apply()
+        }
+        val editor = prefs.edit()
+        if (obj.has("theme")) {
+            val value = obj.optString("theme", "dark").takeIf { it == "light" || it == "dark" } ?: "dark"
+            editor.putString("theme", value)
+        }
+        if (obj.has("language")) {
+            editor.putString("language", obj.optString("language", "en"))
+        }
+        if (obj.has("langMode")) {
+            editor.putString("lang_mode", obj.optString("langMode", "both"))
+        }
+        if (obj.has("freezeEnd") && replace) {
+            editor.putLong("freeze_end", obj.optLong("freezeEnd", 0L))
+        }
+        if (obj.has("freezeCompleted") && replace) {
+            editor.putBoolean("freeze_completed", obj.optBoolean("freezeCompleted", false))
+        }
+        editor.apply()
+
+        obj.optJSONArray("customScripts")?.let { array ->
+            val existing = customScripts().associateBy { it.id }.toMutableMap()
+            val imported = mutableListOf<Script>()
+            for (i in 0 until array.length()) {
+                val item = array.optJSONObject(i) ?: continue
+                val label = item.optString("label")
+                val en = item.optString("en")
+                if (label.isBlank() || en.isBlank()) continue
+                val script = Script(
+                    id = item.optString("id").ifBlank { "usr-imp-${System.currentTimeMillis()}-$i" },
+                    label = label,
+                    en = en,
+                    ru = item.optString("ru")
+                )
+                imported.add(script)
+            }
+            val merged = if (replace) imported else {
+                (existing.values + imported).distinctBy { it.id }
+            }
+            saveCustomScripts(merged)
+        }
+
+        obj.optJSONObject("audits")?.let { auditsObj ->
+            val current = if (replace) mutableMapOf() else audits().toMutableMap()
+            auditsObj.keys().forEach { key ->
+                val entry = auditsObj.optJSONObject(key) ?: return@forEach
+                current[key] = Audit(
+                    date = entry.optString("date", key),
+                    tone = entry.optBoolean("tone"),
+                    oneshot = entry.optBoolean("oneshot"),
+                    freeze = entry.optBoolean("freeze"),
+                    jade = entry.optBoolean("jade"),
+                    note = entry.optString("note")
+                )
+            }
+            val out = JSONObject()
+            current.forEach { (key, audit) ->
+                out.put(
+                    key,
+                    JSONObject()
+                        .put("date", audit.date)
+                        .put("tone", audit.tone)
+                        .put("oneshot", audit.oneshot)
+                        .put("freeze", audit.freeze)
+                        .put("jade", audit.jade)
+                        .put("note", audit.note)
+                )
+            }
+            prefs.edit().putString("audits", out.toString()).apply()
+        }
+
+        obj.optJSONObject("mornings")?.let { morningsObj ->
+            val current = if (replace) mutableMapOf() else mornings().toMutableMap()
+            morningsObj.keys().forEach { key ->
+                val entry = morningsObj.optJSONObject(key) ?: return@forEach
+                current[key] = Morning(
+                    friction = entry.optString("friction"),
+                    anchor = entry.optString("anchor"),
+                    completedAt = entry.optString("completedAt")
+                )
+            }
+            val out = JSONObject()
+            current.forEach { (key, morning) ->
+                out.put(
+                    key,
+                    JSONObject()
+                        .put("friction", morning.friction)
+                        .put("anchor", morning.anchor)
+                        .put("completedAt", morning.completedAt)
+                )
+            }
+            prefs.edit().putString("mornings", out.toString()).apply()
+        }
+    }
 }

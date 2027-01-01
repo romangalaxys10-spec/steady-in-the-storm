@@ -100,7 +100,7 @@ fun EditorialTitle(
     modifier: Modifier = Modifier,
     size: TextUnit = 22.sp,
     lineHeight: TextUnit = TextUnit.Unspecified,
-    color: Color = Color.Unspecified,
+    color: Color = LocalSteadyColors.current.textPrimary,
     textAlign: TextAlign? = null,
     fontStyle: FontStyle? = null
 ) {
@@ -155,7 +155,7 @@ fun AccentButton(
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = colors.accent,
-            contentColor = OnAccent,
+            contentColor = colors.onAccent,
             disabledContainerColor = colors.bgSubtle,
             disabledContentColor = colors.textMuted
         ),
@@ -179,16 +179,20 @@ fun SecondaryButton(
     modifier: Modifier = Modifier,
     contentColor: Color = LocalSteadyColors.current.textPrimary,
     minHeight: Dp = 46.dp,
-    leadingIcon: ImageVector? = null
+    leadingIcon: ImageVector? = null,
+    enabled: Boolean = true
 ) {
     val colors = LocalSteadyColors.current
     OutlinedButton(
         onClick = onClick,
+        enabled = enabled,
         modifier = modifier.heightIn(min = minHeight),
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = colors.bgSubtle,
-            contentColor = contentColor
+            contentColor = contentColor,
+            disabledContainerColor = colors.bgSubtle,
+            disabledContentColor = colors.textMuted
         ),
         border = BorderStroke(1.dp, colors.border),
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
@@ -393,7 +397,7 @@ fun AuditCheckRow(
                     Icon(
                         imageVector = Icons.Default.Check,
                         contentDescription = null,
-                        tint = OnAccent,
+                        tint = colors.onAccent,
                         modifier = Modifier.size(16.dp)
                     )
                 } else {
@@ -451,6 +455,42 @@ fun SectionHeading(
         if (trailing != null) {
             Spacer(Modifier.width(12.dp))
             Text(text = trailing, color = colors.textMuted, fontSize = 12.sp)
+        }
+    }
+}
+
+
+/**
+ * Responsive grid that never squeezes a single item into half the row width.
+ * On narrow screens the caller passes columns = 1 and items fill the width.
+ */
+@Composable
+fun <T> AdaptiveColumnGrid(
+    items: List<T>,
+    columns: Int,
+    modifier: Modifier = Modifier,
+    spacing: Dp = 12.dp,
+    itemContent: @Composable (T, Modifier) -> Unit
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(spacing)
+    ) {
+        if (columns <= 1) {
+            items.forEach { item -> itemContent(item, Modifier.fillMaxWidth()) }
+        } else {
+            items.chunked(columns).forEach { rowItems ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(spacing),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    rowItems.forEach { item -> itemContent(item, Modifier.weight(1f)) }
+                    if (rowItems.size < columns) {
+                        repeat(columns - rowItems.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
         }
     }
 }

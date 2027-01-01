@@ -45,13 +45,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.steadyinthestorm.app.ai.AiExecutor
 import com.steadyinthestorm.app.ai.AppDatabase
+import com.steadyinthestorm.app.ai.Therapist
 import com.steadyinthestorm.app.ui.AccentButton
 import com.steadyinthestorm.app.ui.AiMarkdown
 import com.steadyinthestorm.app.ui.BodyText
 import com.steadyinthestorm.app.ui.EditorialTitle
 import com.steadyinthestorm.app.ui.InfoBox
 import com.steadyinthestorm.app.ui.LocalSteadyColors
-import com.steadyinthestorm.app.ui.OnAccent
 import com.steadyinthestorm.app.ui.SecondaryButton
 import com.steadyinthestorm.app.ui.SectionLabel
 import com.steadyinthestorm.app.ui.SteadyCard
@@ -59,6 +59,7 @@ import com.steadyinthestorm.app.ui.SteadyCard
 const val COACH_CHAT = "chat"
 const val COACH_SOS = "sos"
 const val COACH_REPLY = "reply"
+const val COACH_TOOLBOX = "toolbox"
 const val COACH_DEBRIEF = "debrief"
 const val COACH_SAVED = "saved"
 
@@ -66,6 +67,7 @@ private val coachTabs = listOf(
     COACH_CHAT to "Chat",
     COACH_SOS to "Quick SOS",
     COACH_REPLY to "Reply Lab",
+    COACH_TOOLBOX to "Toolbox",
     COACH_DEBRIEF to "Debrief",
     COACH_SAVED to "Saved"
 )
@@ -81,6 +83,14 @@ fun CoachScreen(
     draftSituation: String,
     onDraftSituationChange: (String) -> Unit,
     db: AppDatabase,
+    therapists: List<Therapist>,
+    activeTherapistId: String,
+    roundtableEnabled: Boolean,
+    roundtableTherapistIds: List<String>,
+    onSelectTherapist: (String) -> Unit,
+    onRoundtableEnabledChange: (Boolean) -> Unit,
+    onRoundtableTherapistIdsChange: (List<String>) -> Unit,
+    onToolboxChanged: () -> Unit,
     memoryCount: Int,
     onMemoriesChanged: () -> Unit,
     onAddPhrasebookScript: (label: String, en: String, ru: String) -> Unit,
@@ -89,6 +99,7 @@ fun CoachScreen(
     onToast: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val activeTherapist = therapists.firstOrNull { it.id == activeTherapistId } ?: therapists.firstOrNull()
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -120,6 +131,7 @@ fun CoachScreen(
                         COACH_SOS -> QuickSosPanel(
                             ai = ai,
                             db = db,
+                            therapist = activeTherapist,
                             onToast = onToast,
                             onStartDebrief = { situation ->
                                 onDraftSituationChange(situation)
@@ -130,13 +142,22 @@ fun CoachScreen(
                         COACH_REPLY -> ReplyLabPanel(
                             ai = ai,
                             db = db,
+                            therapist = activeTherapist,
                             onAddPhrasebookScript = onAddPhrasebookScript,
                             onToast = onToast,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        COACH_TOOLBOX -> ToolboxPanel(
+                            ai = ai,
+                            db = db,
+                            onToast = onToast,
+                            onToolboxChanged = onToolboxChanged,
                             modifier = Modifier.fillMaxSize()
                         )
                         COACH_DEBRIEF -> DebriefPanel(
                             ai = ai,
                             db = db,
+                            therapist = activeTherapist,
                             initialSituation = draftSituation,
                             memoryCount = 0,
                             onMemoriesChanged = onMemoriesChanged,
@@ -153,7 +174,15 @@ fun CoachScreen(
                         else -> ChatPanel(
                             ai = ai,
                             db = db,
+                            therapists = therapists,
+                            activeTherapistId = activeTherapistId,
+                            roundtableEnabled = roundtableEnabled,
+                            roundtableTherapistIds = roundtableTherapistIds,
+                            onSelectTherapist = onSelectTherapist,
+                            onRoundtableEnabledChange = onRoundtableEnabledChange,
+                            onRoundtableTherapistIdsChange = onRoundtableTherapistIdsChange,
                             onMemoriesChanged = onMemoriesChanged,
+                            onToolboxChanged = onToolboxChanged,
                             onToast = onToast,
                             modifier = Modifier.fillMaxSize()
                         )
@@ -215,7 +244,7 @@ private fun CoachTopBar(
                         .clickable { onSectionChange(id) },
                     shape = RoundedCornerShape(12.dp),
                     color = if (active) colors.accent else colors.bgSubtle,
-                    contentColor = if (active) OnAccent else colors.textSecondary,
+                    contentColor = if (active) colors.onAccent else colors.textSecondary,
                     border = BorderStroke(1.dp, if (active) colors.accent else colors.borderMuted)
                 ) {
                     Text(
@@ -383,7 +412,7 @@ internal fun ChoiceChips(
                 modifier = Modifier.clickable { onSelect(value) },
                 shape = RoundedCornerShape(11.dp),
                 color = if (active) colors.accent else colors.bgSubtle,
-                contentColor = if (active) OnAccent else colors.textSecondary,
+                contentColor = if (active) colors.onAccent else colors.textSecondary,
                 border = BorderStroke(1.dp, if (active) colors.accent else colors.borderMuted)
             ) {
                 Text(

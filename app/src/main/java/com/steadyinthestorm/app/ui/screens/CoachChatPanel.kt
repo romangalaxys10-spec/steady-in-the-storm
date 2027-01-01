@@ -3,10 +3,10 @@ package com.steadyinthestorm.app.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -47,6 +47,14 @@ import com.steadyinthestorm.app.ai.CHAT_FEATURE_LOCAL
 import com.steadyinthestorm.app.ai.ChatMessage
 import com.steadyinthestorm.app.ai.Conversation
 import com.steadyinthestorm.app.ai.MEMORY_EXTRACTION_SYSTEM
+import com.steadyinthestorm.app.ai.PANEL_MEMBER_FEATURE
+import com.steadyinthestorm.app.ai.PANEL_MEMBER_FEATURE_LOCAL
+import com.steadyinthestorm.app.ai.PANEL_SYNTHESIS_FEATURE
+import com.steadyinthestorm.app.ai.PANEL_SYNTHESIS_FEATURE_LOCAL
+import com.steadyinthestorm.app.ai.Therapist
+import com.steadyinthestorm.app.ai.ToolboxGrower
+import com.steadyinthestorm.app.ai.ToolboxItem
+import com.steadyinthestorm.app.ai.ToolboxKind
 import com.steadyinthestorm.app.ai.isDuplicateMemory
 import com.steadyinthestorm.app.ai.parseMemoryCandidate
 import com.steadyinthestorm.app.ai.systemPrompt
@@ -58,6 +66,7 @@ import com.steadyinthestorm.app.ui.LocalAppStrings
 import com.steadyinthestorm.app.ui.LocalSteadyColors
 import com.steadyinthestorm.app.ui.SecondaryButton
 import com.steadyinthestorm.app.ui.SectionLabel
+import com.steadyinthestorm.app.ui.SteadyCard
 import com.steadyinthestorm.app.ui.SteadyTextField
 import com.steadyinthestorm.app.ui.copyToClipboard
 import kotlinx.coroutines.Dispatchers
@@ -79,7 +88,15 @@ private val chatSuggestions = listOf(
 internal fun ChatPanel(
     ai: AiExecutor,
     db: AppDatabase,
+    therapists: List<Therapist>,
+    activeTherapistId: String,
+    roundtableEnabled: Boolean,
+    roundtableTherapistIds: List<String>,
+    onSelectTherapist: (String) -> Unit,
+    onRoundtableEnabledChange: (Boolean) -> Unit,
+    onRoundtableTherapistIdsChange: (List<String>) -> Unit,
     onMemoriesChanged: () -> Unit,
+    onToolboxChanged: () -> Unit,
     onToast: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -87,14 +104,22 @@ internal fun ChatPanel(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
+    val activeTherapist = therapists.firstOrNull { it.id == activeTherapistId } ?: therapists.firstOrNull()
+    val validRoundtableIds = roundtableTherapistIds.filter { id -> therapists.any { it.id == id } }
+    val panelIds = if (validRoundtableIds.size >= 2) validRoundtableIds else therapists.take(3).map { it.id }
+    val panelists = panelIds.mapNotNull { id -> therapists.firstOrNull { it.id == id } }
+    val effectiveRoundtable = roundtableEnabled && panelists.size >= 2
+
     var conversationId by remember { mutableStateOf(db.latestConversationId()) }
     var messages by remember {
         mutableStateOf(conversationId?.let { db.messages(it) } ?: emptyList())
     }
     var input by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
+    var typingLabel by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var showHistory by remember { mutableStateOf(false) }
+    var toolbox by remember { mutableStateOf(db.toolboxItems()) }
     val scrollState = rememberScrollState()
 
     LaunchedEffect(messages.size, sending) {
@@ -122,9 +147,19 @@ internal fun ChatPanel(
         input = ""
         error = null
         sending = true
+        typingLabel = when {
+            effectiveRoundtable -> "${panelists.first().emoji} ${panelists.first().name} is thinking..."
+            activeTherapist != null -> "${activeTherapist.emoji} ${activeTherapist.name} is thinking..."
+            else -> null
+        }
 
         val existingHistory = messages
-        val cid = conversationId ?: db.createConversation(titleFrom(text)).also { conversationId = it }
+        val mode = if (effectiveRoundtable) "roundtable" else "single"
+        val therapistIds = if (effectiveRoundtable) panelists.map { it.id } else listOfNotNull(activeTherapist?.id)
+        val cid = conversationId ?: db.createConversation(titleFrom(text), mode, therapistIds).also {
+            conversationId = it
+        }
+        db.updateConversationMeta(cid, mode, therapistIds)
         val userId = db.addMessage(cid, "user", text)
         val updatedMessages = existingHistory + ChatMessage(
             id = userId,
@@ -137,22 +172,117 @@ internal fun ChatPanel(
 
         scope.launch {
             try {
-                val apiMessages = updatedMessages
-                    .takeLast(16)
+                val history = updatedMessages
+                    .dropLast(1)
+                    .takeLast(12)
                     .dropWhile { it.role != "user" }
-                    .map { AiMessage(it.role, it.content.take(4000)) }
-                val system = systemPrompt(ai, CHAT_FEATURE, CHAT_FEATURE_LOCAL)
-                val reply = ai.generate(system, apiMessages, maxTokens = 1600).trim()
-                if (reply.isBlank()) throw AiException("The model returned an empty response.")
-                val assistantId = db.addMessage(cid, "assistant", reply)
-                messages = messages + ChatMessage(
-                    id = assistantId,
-                    conversationId = cid,
-                    role = "assistant",
-                    content = reply,
-                    createdAt = System.currentTimeMillis()
-                )
+                    .map { message ->
+                        val content = if (message.role == "assistant" && message.therapistName.isNotBlank() && effectiveRoundtable) {
+                            "${message.therapistName}: ${message.content.take(3000)}"
+                        } else {
+                            message.content.take(3500)
+                        }
+                        AiMessage(message.role, content)
+                    }
+                val lastUserContent = text.take(4000)
+
+                val finalReply: String = if (effectiveRoundtable) {
+                    val panelAnswers = mutableListOf<Pair<Therapist, String>>()
+                    val failures = mutableListOf<String>()
+                    panelists.take(4).forEach { therapist ->
+                        typingLabel = "${therapist.emoji} ${therapist.name} is thinking..."
+                        val transcript = panelAnswers.joinToString("\n\n") { (speaker, answer) ->
+                            "${speaker.name} (${speaker.role}):\n${answer.take(1700)}"
+                        }
+                        val panelUser = buildString {
+                            append(lastUserContent)
+                            if (transcript.isNotBlank()) {
+                                append("\n\n[Other therapists on this panel already answered this round. Stay in your own role, add something distinct, and you may build on or respectfully challenge them:]\n")
+                                append(transcript)
+                            }
+                            append("\n\nRespond now as ").append(therapist.name).append(" (").append(therapist.role).append(").")
+                        }
+                        val system = systemPrompt(ai, PANEL_MEMBER_FEATURE, PANEL_MEMBER_FEATURE_LOCAL, therapist = therapist)
+                        try {
+                            val reply = ai.generate(
+                                systemPrompt = system,
+                                messages = history + AiMessage("user", panelUser),
+                                maxTokens = if (ai.isLocal) 450 else 700,
+                                temperature = 0.65f
+                            ).trim()
+                            if (reply.isBlank()) throw AiException("${therapist.name} returned an empty answer.")
+                            panelAnswers.add(therapist to reply)
+                            val assistantId = db.addMessage(cid, "assistant", reply, therapist.id, therapist.name)
+                            messages = messages + ChatMessage(
+                                id = assistantId,
+                                conversationId = cid,
+                                role = "assistant",
+                                content = reply,
+                                createdAt = System.currentTimeMillis(),
+                                therapistId = therapist.id,
+                                therapistName = therapist.name
+                            )
+                        } catch (e: Exception) {
+                            failures.add("${therapist.name}: ${e.message ?: "could not answer"}")
+                        }
+                    }
+                    if (panelAnswers.isEmpty()) {
+                        throw AiException(failures.joinToString("\n").ifBlank { "The panel could not answer. Try again." })
+                    }
+                    typingLabel = "Chair is pulling the panel together..."
+                    val synthesisTranscript = panelAnswers.joinToString("\n\n") { (speaker, answer) ->
+                        "${speaker.name} (${speaker.role}):\n${answer.take(1900)}"
+                    }
+                    val synthesisInput = "User's situation:\n$lastUserContent\n\nPanel answers:\n$synthesisTranscript"
+                    val synthesis = ai.generate(
+                        systemPrompt = systemPrompt(ai, PANEL_SYNTHESIS_FEATURE, PANEL_SYNTHESIS_FEATURE_LOCAL),
+                        messages = listOf(AiMessage("user", synthesisInput)),
+                        maxTokens = if (ai.isLocal) 550 else 1100,
+                        temperature = 0.5f
+                    ).trim()
+                    if (synthesis.isBlank()) throw AiException("The chair returned an empty summary.")
+                    val synthId = db.addMessage(cid, "assistant", synthesis, "", "Roundtable")
+                    messages = messages + ChatMessage(
+                        id = synthId,
+                        conversationId = cid,
+                        role = "assistant",
+                        content = synthesis,
+                        createdAt = System.currentTimeMillis(),
+                        therapistId = "",
+                        therapistName = "Roundtable"
+                    )
+                    if (failures.isNotEmpty()) {
+                        onToast(failures.joinToString(" · ").take(180))
+                    }
+                    synthesis
+                } else {
+                    val system = systemPrompt(ai, CHAT_FEATURE, CHAT_FEATURE_LOCAL, therapist = activeTherapist)
+                    val reply = ai.generate(
+                        systemPrompt = system,
+                        messages = history + AiMessage("user", lastUserContent),
+                        maxTokens = 1600
+                    ).trim()
+                    if (reply.isBlank()) throw AiException("The model returned an empty response.")
+                    val assistantId = db.addMessage(
+                        cid,
+                        "assistant",
+                        reply,
+                        activeTherapist?.id.orEmpty(),
+                        activeTherapist?.name.orEmpty()
+                    )
+                    messages = messages + ChatMessage(
+                        id = assistantId,
+                        conversationId = cid,
+                        role = "assistant",
+                        content = reply,
+                        createdAt = System.currentTimeMillis(),
+                        therapistId = activeTherapist?.id.orEmpty(),
+                        therapistName = activeTherapist?.name.orEmpty()
+                    )
+                    reply
+                }
                 sending = false
+                typingLabel = null
 
                 if (ai.autoMemory && !ai.isLocal) {
                     scope.launch {
@@ -162,7 +292,7 @@ internal fun ChatPanel(
                                 messages = listOf(
                                     AiMessage(
                                         "user",
-                                        "User: ${text.take(1200)}\nSteady: ${reply.take(1800)}"
+                                        "User: ${text.take(1200)}\nCoach: ${finalReply.take(1800)}"
                                     )
                                 )
                             )
@@ -180,8 +310,24 @@ internal fun ChatPanel(
                         }
                     }
                 }
+
+                if (ai.autoToolbox && !ai.isLocal) {
+                    scope.launch {
+                        try {
+                            val added = ToolboxGrower.autoGrowFromExchange(ai, db, text, finalReply)
+                            if (added.isNotEmpty()) {
+                                toolbox = withContext(Dispatchers.IO) { db.toolboxItems() }
+                                onToolboxChanged()
+                                onToast("Toolbox grew: ${added.first().title}")
+                            }
+                        } catch (_: Exception) {
+                            // Toolbox growth is best-effort and never interrupts the chat.
+                        }
+                    }
+                }
             } catch (e: Exception) {
                 sending = false
+                typingLabel = null
                 error = e.message ?: "Something went wrong. Try again."
             }
         }
@@ -191,16 +337,25 @@ internal fun ChatPanel(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = if (messages.isEmpty()) "New conversation" else "Saved conversation",
+                text = when {
+                    messages.isEmpty() && !effectiveRoundtable && activeTherapist != null ->
+                        "${activeTherapist.emoji} ${activeTherapist.name} · ${activeTherapist.role}"
+                    messages.isEmpty() && effectiveRoundtable ->
+                        "Roundtable · ${panelists.joinToString(", ") { it.name }}"
+                    messages.isEmpty() -> "New conversation"
+                    effectiveRoundtable -> "Saved roundtable session"
+                    else -> "Saved conversation"
+                },
                 modifier = Modifier.weight(1f),
                 color = colors.textMuted,
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Medium,
+                maxLines = 2
             )
             SecondaryButton(
                 text = "History",
@@ -215,6 +370,81 @@ internal fun ChatPanel(
             )
         }
 
+        // Persona selector
+        if (therapists.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                therapists.forEach { therapist ->
+                    val active = !effectiveRoundtable && therapist.id == activeTherapist?.id
+                    PersonaChip(
+                        label = "${therapist.emoji.ifBlank { "🧭" }} ${therapist.name}",
+                        active = active,
+                        onClick = {
+                            if (sending) return@PersonaChip
+                            onSelectTherapist(therapist.id)
+                            if (roundtableEnabled) onRoundtableEnabledChange(false)
+                        }
+                    )
+                }
+                if (therapists.size >= 2) {
+                    PersonaChip(
+                        label = "👥 Roundtable",
+                        active = effectiveRoundtable,
+                        onClick = {
+                            if (sending) return@PersonaChip
+                            onRoundtableEnabledChange(!roundtableEnabled)
+                        }
+                    )
+                }
+            }
+        }
+
+        if (effectiveRoundtable) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp)
+            ) {
+                Text(
+                    text = "Panel members (${panelists.size}). Tap to include or remove. Minimum 2.",
+                    color = colors.textMuted,
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp
+                )
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    therapists.forEach { therapist ->
+                        val included = therapist.id in panelIds
+                        PersonaChip(
+                            label = "${therapist.emoji.ifBlank { "🧭" }} ${therapist.name}${if (included) " ✓" else ""}",
+                            active = included,
+                            onClick = {
+                                if (sending) return@PersonaChip
+                                if (included && panelIds.size <= 2) {
+                                    onToast("Keep at least two panelists")
+                                } else {
+                                    val updated = if (included) panelIds.filterNot { it == therapist.id } else panelIds + therapist.id
+                                    onRoundtableTherapistIdsChange(updated)
+                                }
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(4.dp))
+
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -224,7 +454,7 @@ internal fun ChatPanel(
         ) {
             if (messages.isEmpty() && !sending) {
                 Spacer(Modifier.height(8.dp))
-                SteadyCardWelcome(ai = ai)
+                SteadyCardWelcome(ai = ai, therapist = activeTherapist, roundtable = effectiveRoundtable, panelists = panelists)
                 Spacer(Modifier.height(12.dp))
                 chatSuggestions.forEach { suggestion ->
                     Surface(
@@ -253,6 +483,60 @@ internal fun ChatPanel(
                         }
                     }
                 }
+                if (toolbox.isNotEmpty()) {
+                    Spacer(Modifier.height(14.dp))
+                    SectionLabel("From Your Toolbox", size = 10.sp)
+                    Spacer(Modifier.height(6.dp))
+                    toolbox.sortedWith(compareByDescending<ToolboxItem> { it.useCount }.thenByDescending { it.updatedAt }).take(4).forEach { item ->
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp)
+                                .clickable {
+                                    input = item.content
+                                    db.incrementToolboxUse(item.id)
+                                    toolbox = db.toolboxItems()
+                                },
+                            shape = RoundedCornerShape(12.dp),
+                            color = colors.bgElevated,
+                            contentColor = colors.textPrimary,
+                            border = BorderStroke(1.dp, colors.borderMuted)
+                        ) {
+                            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = ToolboxKind.label(item.kind),
+                                        color = colors.accent,
+                                        fontSize = 10.sp,
+                                        lineHeight = 14.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Spacer(Modifier.weight(1f))
+                                    Text(
+                                        text = "Use",
+                                        color = colors.accent,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                                Spacer(Modifier.height(3.dp))
+                                Text(
+                                    text = item.title,
+                                    color = colors.textPrimary,
+                                    fontSize = 13.sp,
+                                    lineHeight = 18.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = item.content.replace("\n", " ").take(140) + if (item.content.length > 140) "…" else "",
+                                    color = colors.textMuted,
+                                    fontSize = 12.sp,
+                                    lineHeight = 17.sp
+                                )
+                            }
+                        }
+                    }
+                }
                 Spacer(Modifier.height(10.dp))
             } else {
                 Spacer(Modifier.height(4.dp))
@@ -267,7 +551,10 @@ internal fun ChatPanel(
                     Spacer(Modifier.height(10.dp))
                 }
                 if (sending) {
-                    TypingBubble(local = ai.isLocal)
+                    TypingBubble(
+                        local = ai.isLocal,
+                        label = typingLabel ?: if (effectiveRoundtable) "The panel is thinking..." else "Thinking..."
+                    )
                     Spacer(Modifier.height(10.dp))
                 }
                 error?.let { message ->
@@ -298,7 +585,7 @@ internal fun ChatPanel(
                 SteadyTextField(
                     value = input,
                     onValueChange = { input = it },
-                    placeholder = "Describe the moment or ask what to do...",
+                    placeholder = if (effectiveRoundtable) "Describe the moment for the panel..." else "Describe the moment or ask what to do...",
                     modifier = Modifier.weight(1f),
                     singleLine = false,
                     minLines = 1,
@@ -306,7 +593,7 @@ internal fun ChatPanel(
                 )
                 Spacer(Modifier.width(8.dp))
                 AccentButton(
-                    text = "Send",
+                    text = if (effectiveRoundtable) "Ask panel" else "Send",
                     onClick = send,
                     enabled = !sending && input.isNotBlank(),
                     minHeight = 52.dp
@@ -337,7 +624,37 @@ internal fun ChatPanel(
 }
 
 @Composable
-private fun SteadyCardWelcome(ai: AiExecutor) {
+private fun PersonaChip(
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit
+) {
+    val colors = LocalSteadyColors.current
+    Surface(
+        modifier = Modifier.clickable { onClick() },
+        shape = RoundedCornerShape(12.dp),
+        color = if (active) colors.accent else colors.bgSubtle,
+        contentColor = if (active) colors.onAccent else colors.textSecondary,
+        border = BorderStroke(1.dp, if (active) colors.accent else colors.borderMuted)
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun SteadyCardWelcome(
+    ai: AiExecutor,
+    therapist: Therapist?,
+    roundtable: Boolean,
+    panelists: List<Therapist>
+) {
     val colors = LocalSteadyColors.current
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -349,17 +666,48 @@ private fun SteadyCardWelcome(ai: AiExecutor) {
         Column(modifier = Modifier.padding(18.dp)) {
             SectionLabel("Start Here")
             Spacer(Modifier.height(5.dp))
+            if (roundtable) {
+                Text(
+                    text = "👥 Roundtable · ${panelists.joinToString(" · ") { it.name }}",
+                    color = colors.accent,
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(Modifier.height(4.dp))
+            } else if (therapist != null) {
+                Text(
+                    text = "${therapist.emoji.ifBlank { "🧭" }} ${therapist.name} · ${therapist.role}",
+                    color = colors.accent,
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(Modifier.height(4.dp))
+            }
             EditorialTitle("What is happening right now?", size = 21.sp, lineHeight = 27.sp)
             Spacer(Modifier.height(7.dp))
             BodyText(
-                text = if (ai.isLocal) {
-                    "Describe one moment in plain words. I will keep it short and practical, using your saved memory when it helps. On-device answers are shorter than cloud models."
-                } else {
-                    "Describe one moment in plain words. I will help you see what is in your control, what to say, and what to do next. I use your saved memory when it helps."
+                text = when {
+                    roundtable ->
+                        "One message goes to every panelist here. Each therapist answers from their own role, then a chair pulls the points into one plan with exact words."
+                    ai.isLocal ->
+                        "Describe one moment in plain words. ${therapist?.name ?: "Your coach"} keeps it short and practical, using your saved memory when it helps. On-device answers are shorter than cloud models."
+                    else ->
+                        "Describe one moment in plain words. ${therapist?.name ?: "Your coach"} helps you see what is in your control, what to say, and what to do next, using your saved memory when it helps."
                 },
                 size = 13.sp,
                 lineHeight = 20.sp
             )
+            if (!roundtable && therapist != null && therapist.description.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = therapist.description,
+                    color = colors.textSecondary,
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp
+                )
+            }
             Spacer(Modifier.height(8.dp))
             Text(
                 text = "Not a therapist, lawyer or emergency service. In immediate danger, contact local emergency services.",
@@ -375,6 +723,11 @@ private fun SteadyCardWelcome(ai: AiExecutor) {
 private fun MessageBubble(message: ChatMessage, onCopy: () -> Unit) {
     val colors = LocalSteadyColors.current
     val isUser = message.role == "user"
+    val speaker = when {
+        message.therapistName.isBlank() -> "COACH"
+        message.therapistName.equals("Roundtable", ignoreCase = true) -> "ROUNDTABLE SUMMARY"
+        else -> message.therapistName.uppercase(Locale.US)
+    }
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start
@@ -395,9 +748,9 @@ private fun MessageBubble(message: ChatMessage, onCopy: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (isUser) "YOU" else "STEADY",
+                        text = if (isUser) "YOU" else speaker,
                         modifier = Modifier.weight(1f),
-                        color = if (isUser) colors.accent else colors.textMuted,
+                        color = if (isUser) colors.accent else if (message.therapistName.equals("Roundtable", ignoreCase = true)) colors.accent else colors.textMuted,
                         fontSize = 10.sp,
                         lineHeight = 14.sp,
                         fontWeight = FontWeight.Bold,
@@ -440,7 +793,7 @@ private fun MessageBubble(message: ChatMessage, onCopy: () -> Unit) {
 }
 
 @Composable
-private fun TypingBubble(local: Boolean) {
+private fun TypingBubble(local: Boolean, label: String) {
     val colors = LocalSteadyColors.current
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
         Surface(
@@ -460,7 +813,7 @@ private fun TypingBubble(local: Boolean) {
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    text = if (local) "Running the on-device model. This can take up to a minute." else "Steady is thinking...",
+                    text = if (local) "$label On-device can take up to a minute." else label,
                     color = colors.textSecondary,
                     fontSize = 13.sp,
                     lineHeight = 19.sp
@@ -589,7 +942,7 @@ private fun ConversationRow(
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = formatShortDate(conversation.updatedAt),
+                    text = (if (conversation.mode == "roundtable") "Roundtable · " else "") + formatShortDate(conversation.updatedAt),
                     color = colors.textMuted,
                     fontSize = 11.sp,
                     lineHeight = 15.sp

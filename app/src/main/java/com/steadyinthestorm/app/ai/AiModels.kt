@@ -83,14 +83,18 @@ data class ChatMessage(
     val conversationId: Long,
     val role: String,
     val content: String,
-    val createdAt: Long
+    val createdAt: Long,
+    val therapistId: String = "",
+    val therapistName: String = ""
 )
 
 data class Conversation(
     val id: Long,
     val title: String,
     val createdAt: Long,
-    val updatedAt: Long
+    val updatedAt: Long,
+    val mode: String = "single",
+    val therapistIds: String = ""
 )
 
 data class MemoryEntry(

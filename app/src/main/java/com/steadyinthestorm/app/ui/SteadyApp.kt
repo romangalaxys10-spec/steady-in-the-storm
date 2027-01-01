@@ -28,8 +28,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.FactCheck
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.LibraryBooks
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Memory
@@ -39,6 +42,7 @@ import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Surface
 import com.steadyinthestorm.app.ui.LText as Text
 import androidx.compose.runtime.Composable
@@ -72,6 +76,7 @@ import com.steadyinthestorm.app.ai.AiSettingsStore
 import com.steadyinthestorm.app.ai.AppDatabase
 import com.steadyinthestorm.app.ai.LocalModels
 import com.steadyinthestorm.app.ai.ProviderType
+import com.steadyinthestorm.app.ai.Therapist
 import com.steadyinthestorm.app.ai.buildMemoryContext
 import com.steadyinthestorm.app.ai.guessModel
 import com.steadyinthestorm.app.data.Audit
@@ -82,17 +87,23 @@ import com.steadyinthestorm.app.data.todayKey
 import com.steadyinthestorm.app.i18n.AppLanguage
 import com.steadyinthestorm.app.i18n.AppStrings
 import com.steadyinthestorm.app.ui.screens.AiSettingsScreen
+import com.steadyinthestorm.app.ui.screens.BackupScreen
 import com.steadyinthestorm.app.ui.screens.COACH_CHAT
 import com.steadyinthestorm.app.ui.screens.CoachScreen
 import com.steadyinthestorm.app.ui.screens.DailyLoopScreen
 import com.steadyinthestorm.app.ui.screens.GuideScreen
 import com.steadyinthestorm.app.ui.screens.MORE_AI
+import com.steadyinthestorm.app.ui.screens.MORE_BACKUP
 import com.steadyinthestorm.app.ui.screens.MORE_MEMORY
 import com.steadyinthestorm.app.ui.screens.MORE_REFS
+import com.steadyinthestorm.app.ui.screens.MORE_THERAPISTS
+import com.steadyinthestorm.app.ui.screens.MORE_TOOLBOX
 import com.steadyinthestorm.app.ui.screens.MemoryScreen
 import com.steadyinthestorm.app.ui.screens.MoreHubScreen
 import com.steadyinthestorm.app.ui.screens.ReferencesScreen
 import com.steadyinthestorm.app.ui.screens.SosScreen
+import com.steadyinthestorm.app.ui.screens.TherapistScreen
+import com.steadyinthestorm.app.ui.screens.ToolboxPanel
 import java.time.Instant
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -106,6 +117,9 @@ private const val TAB_LOOP = "loop"
 private const val TAB_MEMORY = "memory"
 private const val TAB_AI = "ai"
 private const val TAB_REFS = "refs"
+private const val TAB_THERAPISTS = "therapists"
+private const val TAB_TOOLBOX = "toolbox"
+private const val TAB_BACKUP = "backup"
 private const val TAB_MORE = "more"
 
 private data class NavItem(val id: String, val title: String, val icon: ImageVector)
@@ -114,9 +128,12 @@ private val wideTabs = listOf(
     NavItem(TAB_GUIDE, "Field Guide", Icons.Outlined.MenuBook),
     NavItem(TAB_SOS, "Emergency SOS", Icons.Outlined.WarningAmber),
     NavItem(TAB_COACH, "AI Coach", Icons.Outlined.Psychology),
+    NavItem(TAB_THERAPISTS, "Therapists", Icons.Outlined.Groups),
+    NavItem(TAB_TOOLBOX, "Toolbox", Icons.Outlined.AutoAwesome),
     NavItem(TAB_LOOP, "Daily Loop", Icons.Outlined.FactCheck),
     NavItem(TAB_MEMORY, "Memory", Icons.Outlined.Memory),
     NavItem(TAB_AI, "AI & Models", Icons.Outlined.Tune),
+    NavItem(TAB_BACKUP, "Backup", Icons.Outlined.CloudUpload),
     NavItem(TAB_REFS, "References", Icons.Outlined.LibraryBooks)
 )
 
@@ -151,6 +168,14 @@ fun SteadyApp() {
     var customScripts by remember { mutableStateOf(store.customScripts()) }
     var mornings by remember { mutableStateOf(store.mornings()) }
     var audits by remember { mutableStateOf(store.audits()) }
+    var therapists by remember { mutableStateOf(db.therapists()) }
+    var activeTherapistId by remember { mutableStateOf(aiPrefs.activeTherapistId) }
+    var roundtableEnabled by remember { mutableStateOf(aiPrefs.roundtableEnabled) }
+    var roundtableTherapistIds by remember {
+        mutableStateOf(
+            aiPrefs.roundtableTherapistIds.split(",").map { it.trim() }.filter { it.isNotBlank() }
+        )
+    }
 
     // AI state
     var aiEnabled by remember { mutableStateOf(aiPrefs.aiEnabled) }
@@ -160,6 +185,7 @@ fun SteadyApp() {
     var localModelsVersion by remember { mutableStateOf(0) }
     var memoryInPrompt by remember { mutableStateOf(aiPrefs.memoryInPrompt) }
     var autoMemory by remember { mutableStateOf(aiPrefs.autoMemory) }
+    var autoToolbox by remember { mutableStateOf(aiPrefs.autoToolbox) }
     var outputLanguage by remember {
         mutableStateOf(aiPrefs.outputLanguage.takeIf { it in AppLanguage.codes } ?: language)
     }
@@ -242,7 +268,8 @@ fun SteadyApp() {
                     outputLanguage = outputLanguage,
                     autoMemory = autoMemory,
                     localModels = localCatalog,
-                    gateway = gateway
+                    gateway = gateway,
+                    autoToolbox = autoToolbox
                 )
             } else {
                 null
@@ -255,7 +282,8 @@ fun SteadyApp() {
             outputLanguage = outputLanguage,
             autoMemory = autoMemory,
             localModels = localCatalog,
-            gateway = gateway
+            gateway = gateway,
+            autoToolbox = autoToolbox
         )
         else -> null
     }
@@ -380,15 +408,79 @@ fun SteadyApp() {
         mornings = emptyMap()
         audits = emptyMap()
     }
+    val refreshTherapists: () -> Unit = {
+        val fresh = db.therapists()
+        therapists = fresh
+        val ids = fresh.map { it.id }.toSet()
+        if (activeTherapistId !in ids) {
+            val fallback = fresh.firstOrNull()?.id.orEmpty()
+            activeTherapistId = fallback
+            aiPrefs.activeTherapistId = fallback
+        }
+        val cleanedPanel = roundtableTherapistIds.filter { it in ids }
+        val normalizedPanel = if (cleanedPanel.size >= 2) cleanedPanel else fresh.take(3).map { it.id }
+        if (normalizedPanel != roundtableTherapistIds) {
+            roundtableTherapistIds = normalizedPanel
+            aiPrefs.roundtableTherapistIds = normalizedPanel.joinToString(",")
+        }
+    }
+    val onSelectTherapist: (String) -> Unit = { id ->
+        activeTherapistId = id
+        aiPrefs.activeTherapistId = id
+    }
+    val onRoundtableEnabledChange: (Boolean) -> Unit = { enabled ->
+        roundtableEnabled = enabled
+        aiPrefs.roundtableEnabled = enabled
+    }
+    val onRoundtableTherapistIdsChange: (List<String>) -> Unit = { ids ->
+        roundtableTherapistIds = ids
+        aiPrefs.roundtableTherapistIds = ids.joinToString(",")
+    }
+    LaunchedEffect(Unit) { refreshTherapists() }
+    val onSaveTherapist: (Therapist) -> Unit = { therapist ->
+        db.saveTherapist(therapist)
+        refreshTherapists()
+    }
+    val onDeleteTherapist: (String) -> Unit = { id ->
+        db.deleteTherapist(id)
+        refreshTherapists()
+    }
+    val onRestoreApplied: () -> Unit = {
+        theme = store.theme
+        language = AppLanguage.fromCode(store.language).code
+        freezeEnd = store.freezeEnd
+        freezeCompleted = store.freezeCompleted
+        langMode = store.langMode
+        customScripts = store.customScripts()
+        mornings = store.mornings()
+        audits = store.audits()
+        aiEnabled = aiPrefs.aiEnabled
+        providers = aiPrefs.providers()
+        activeProviderId = aiPrefs.activeProviderId
+        activeLocalModelId = aiPrefs.activeLocalModelId
+        localModelsVersion += 1
+        memoryInPrompt = aiPrefs.memoryInPrompt
+        autoMemory = aiPrefs.autoMemory
+        autoToolbox = aiPrefs.autoToolbox
+        outputLanguage = aiPrefs.outputLanguage.takeIf { it in AppLanguage.codes } ?: language
+        memories = db.memories()
+        therapists = db.therapists()
+        activeTherapistId = aiPrefs.activeTherapistId
+        roundtableEnabled = aiPrefs.roundtableEnabled
+        roundtableTherapistIds = aiPrefs.roundtableTherapistIds
+            .split(",").map { it.trim() }.filter { it.isNotBlank() }
+        refreshTherapists()
+    }
 
     val appStrings = remember(language) { AppStrings(language) }
 
     SteadyTheme(theme = theme) {
+        val colors = LocalSteadyColors.current
         CompositionLocalProvider(
             LocalAppStrings provides appStrings,
-            LocalLayoutDirection provides if (appStrings.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+            LocalLayoutDirection provides if (appStrings.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+            LocalContentColor provides colors.textPrimary
         ) {
-        val colors = LocalSteadyColors.current
 
         // Shared section content, reused by the wide sidebar layout and the phone "More" hub.
         val memoryContent: @Composable (Modifier) -> Unit = { m ->
@@ -425,6 +517,42 @@ fun SteadyApp() {
                     db.clearMemories()
                     refreshMemories()
                 },
+                onToast = showToast,
+                modifier = m
+            )
+        }
+
+        val therapistsContent: @Composable (Modifier) -> Unit = { m ->
+            TherapistScreen(
+                therapists = therapists,
+                activeTherapistId = activeTherapistId,
+                roundtableEnabled = roundtableEnabled,
+                roundtableIds = roundtableTherapistIds,
+                onSelectTherapist = onSelectTherapist,
+                onRoundtableChange = onRoundtableEnabledChange,
+                onRoundtableIdsChange = onRoundtableTherapistIdsChange,
+                onSaveTherapist = onSaveTherapist,
+                onDeleteTherapist = onDeleteTherapist,
+                onToast = showToast,
+                modifier = m
+            )
+        }
+
+        val toolboxContent: @Composable (Modifier) -> Unit = { m ->
+            ToolboxPanel(
+                ai = aiExecutor,
+                db = db,
+                onToast = showToast,
+                modifier = m
+            )
+        }
+
+        val backupContent: @Composable (Modifier) -> Unit = { m ->
+            BackupScreen(
+                db = db,
+                store = store,
+                aiPrefs = aiPrefs,
+                onRestoreApplied = onRestoreApplied,
                 onToast = showToast,
                 modifier = m
             )
@@ -517,6 +645,11 @@ fun SteadyApp() {
                     autoMemory = it
                     aiPrefs.autoMemory = it
                 },
+                autoToolbox = autoToolbox,
+                onAutoToolboxChange = {
+                    autoToolbox = it
+                    aiPrefs.autoToolbox = it
+                },
                 outputLanguage = outputLanguage,
                 onOutputLanguageChange = {
                     outputLanguage = it
@@ -540,23 +673,26 @@ fun SteadyApp() {
             val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
             val resolvedTab: String = when (tabId) {
-                TAB_GUIDE, TAB_SOS, TAB_COACH, TAB_LOOP, TAB_MEMORY, TAB_AI, TAB_REFS, TAB_MORE -> tabId
+                TAB_GUIDE, TAB_SOS, TAB_COACH, TAB_LOOP, TAB_MEMORY, TAB_AI, TAB_REFS, TAB_THERAPISTS, TAB_TOOLBOX, TAB_BACKUP, TAB_MORE -> tabId
                 else -> TAB_GUIDE
             }
             val effectiveMoreSection: String = when (resolvedTab) {
-                TAB_MEMORY, TAB_AI, TAB_REFS -> resolvedTab
+                TAB_MEMORY, TAB_AI, TAB_REFS, TAB_THERAPISTS, TAB_TOOLBOX, TAB_BACKUP -> resolvedTab
                 else -> moreSection
             }
             val wideCurrent: String = when {
                 resolvedTab == TAB_MORE -> when (moreSection) {
                     MORE_AI -> TAB_AI
                     MORE_REFS -> TAB_REFS
+                    MORE_THERAPISTS -> TAB_THERAPISTS
+                    MORE_TOOLBOX -> TAB_TOOLBOX
+                    MORE_BACKUP -> TAB_BACKUP
                     else -> TAB_MEMORY
                 }
                 else -> resolvedTab
             }
             val phoneCurrent: String = when (resolvedTab) {
-                TAB_MEMORY, TAB_AI, TAB_REFS, TAB_MORE -> TAB_MORE
+                TAB_MEMORY, TAB_AI, TAB_REFS, TAB_THERAPISTS, TAB_TOOLBOX, TAB_BACKUP, TAB_MORE -> TAB_MORE
                 else -> resolvedTab
             }
 
@@ -594,6 +730,14 @@ fun SteadyApp() {
                         draftSituation = draftSituation,
                         onDraftSituationChange = { draftSituation = it },
                         db = db,
+                        therapists = therapists,
+                        activeTherapistId = activeTherapistId,
+                        roundtableEnabled = roundtableEnabled,
+                        roundtableTherapistIds = roundtableTherapistIds,
+                        onSelectTherapist = onSelectTherapist,
+                        onRoundtableEnabledChange = onRoundtableEnabledChange,
+                        onRoundtableTherapistIdsChange = onRoundtableTherapistIdsChange,
+                        onToolboxChanged = {},
                         memoryCount = memories.size,
                         onMemoriesChanged = refreshMemories,
                         onAddPhrasebookScript = onAddScript,
@@ -618,6 +762,9 @@ fun SteadyApp() {
                     TAB_MEMORY -> memoryContent(modifier)
                     TAB_AI -> aiContent(modifier)
                     TAB_REFS -> refsContent(modifier)
+                    TAB_THERAPISTS -> therapistsContent(modifier)
+                    TAB_TOOLBOX -> toolboxContent(modifier)
+                    TAB_BACKUP -> backupContent(modifier)
                     else -> MoreHubScreen(
                         section = effectiveMoreSection,
                         onSectionChange = { section ->
@@ -625,7 +772,10 @@ fun SteadyApp() {
                             tabId = TAB_MORE
                         },
                         memoryContent = { memoryContent(Modifier.fillMaxSize()) },
+                        therapistsContent = { therapistsContent(Modifier.fillMaxSize()) },
                         aiContent = { aiContent(Modifier.fillMaxSize()) },
+                        toolboxContent = { toolboxContent(Modifier.fillMaxSize()) },
+                        backupContent = { backupContent(Modifier.fillMaxSize()) },
                         refsContent = { refsContent(Modifier.fillMaxSize()) },
                         modifier = modifier
                     )
@@ -641,7 +791,7 @@ fun SteadyApp() {
                     Sidebar(
                         current = wideCurrent,
                         onSelect = { id ->
-                            if (id == TAB_MEMORY || id == TAB_AI || id == TAB_REFS) {
+                            if (id == TAB_MEMORY || id == TAB_AI || id == TAB_REFS || id == TAB_THERAPISTS || id == TAB_TOOLBOX || id == TAB_BACKUP) {
                                 moreSection = id
                             }
                             tabId = id
@@ -707,7 +857,7 @@ fun SteadyApp() {
                         .width(360.dp),
                     shape = RoundedCornerShape(50),
                     color = colors.accent,
-                    contentColor = OnAccent,
+                    contentColor = colors.onAccent,
                     shadowElevation = 10.dp
                 ) {
                     Text(

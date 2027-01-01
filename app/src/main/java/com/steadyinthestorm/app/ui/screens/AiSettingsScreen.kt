@@ -56,7 +56,6 @@ import com.steadyinthestorm.app.ui.BodyText
 import com.steadyinthestorm.app.ui.EditorialTitle
 import com.steadyinthestorm.app.ui.InfoBox
 import com.steadyinthestorm.app.ui.LocalSteadyColors
-import com.steadyinthestorm.app.ui.OnAccent
 import com.steadyinthestorm.app.ui.SecondaryButton
 import com.steadyinthestorm.app.ui.SectionLabel
 import com.steadyinthestorm.app.ui.SteadyCard
@@ -86,6 +85,8 @@ fun AiSettingsScreen(
     onMemoryInPromptChange: (Boolean) -> Unit,
     autoMemory: Boolean,
     onAutoMemoryChange: (Boolean) -> Unit,
+    autoToolbox: Boolean,
+    onAutoToolboxChange: (Boolean) -> Unit,
     outputLanguage: String,
     onOutputLanguageChange: (String) -> Unit,
     onToast: (String) -> Unit,
@@ -169,7 +170,7 @@ fun AiSettingsScreen(
                         checked = aiEnabled,
                         onCheckedChange = onAiEnabledChange,
                         colors = SwitchDefaults.colors(
-                            checkedThumbColor = OnAccent,
+                            checkedThumbColor = colors.onAccent,
                             checkedTrackColor = colors.accent,
                             checkedBorderColor = colors.accent,
                             uncheckedThumbColor = colors.textMuted,
@@ -293,6 +294,12 @@ fun AiSettingsScreen(
                         checked = autoMemory,
                         onCheckedChange = onAutoMemoryChange
                     )
+                    AiToggleRow(
+                        title = "Grow the toolbox from chats",
+                        description = "After a cloud chat reply, quietly add one reusable reply, suggestion or upcoming-situation plan when something durable shows up.",
+                        checked = autoToolbox,
+                        onCheckedChange = onAutoToolboxChange
+                    )
 
                     Spacer(Modifier.height(2.dp))
                     Text(
@@ -378,7 +385,7 @@ private fun AiToggleRow(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = OnAccent,
+                checkedThumbColor = colors.onAccent,
                 checkedTrackColor = colors.accent,
                 checkedBorderColor = colors.accent,
                 uncheckedThumbColor = colors.textMuted,

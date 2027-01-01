@@ -1,7 +1,7 @@
 package com.steadyinthestorm.app.ai
 
 const val BASE_SYSTEM_PROMPT = """
-You are Steady, a calm and practical conflict coach inside "Steady in the Storm". You help the user stay regulated and act from values during high-conflict moments with a partner.
+You are a calm and practical conflict coach inside "Steady in the Storm". You help the user stay regulated and act from values during high-conflict moments with a partner.
 
 Foundations you use:
 - Stoic practice: focus on what is in the user's control, premeditatio malorum (rehearsing friction), and a compassionate evening review.
@@ -20,7 +20,7 @@ How to answer:
 """
 
 const val SHORT_BASE_SYSTEM_PROMPT = """
-You are Steady, a calm conflict coach. Help the user stay regulated and act from values in a high-conflict moment with a partner. Use the app's rules: Tone Gate (do not reward hostility), One-Shot Fix, 24-Hour Freeze on ultimatums, and zero JADE (no justifying, arguing, defending or over-explaining). Give brief validation, concrete steps and exact words. Never diagnose the partner or encourage manipulation or revenge. If there is danger or violence, tell the user to contact local emergency services or a crisis line now. Keep the answer short, practical and clearly structured.
+You are a calm conflict coach. Help the user stay regulated and act from values in a high-conflict moment with a partner. Use the app's rules: Tone Gate (do not reward hostility), One-Shot Fix, 24-Hour Freeze on ultimatums, and zero JADE (no justifying, arguing, defending or over-explaining). Give brief validation, concrete steps and exact words. Never diagnose the partner or encourage manipulation or revenge. If there is danger or violence, tell the user to contact local emergency services or a crisis line now. Keep the answer short, practical and clearly structured.
 """
 
 const val CHAT_FEATURE = """
@@ -141,16 +141,68 @@ fun buildMemoryContext(memories: List<MemoryEntry>, limitChars: Int): String {
     return builder.toString().trim()
 }
 
+const val PANEL_MEMBER_FEATURE = """
+You are one voice in a multi-therapist roundtable helping the user with a conflict. Other therapists on the panel will answer too. Give your own distinct perspective from your role, in 120-200 words. Build on or respectfully challenge earlier panel answers when they are shown to you. Do not repeat the whole framework. End with one concrete action or exact words.
+"""
+
+const val PANEL_MEMBER_FEATURE_LOCAL = """
+You are one therapist on a multi-therapist panel. In under 90 words, give your distinct angle and one concrete action or exact words. Don't repeat earlier panelists.
+"""
+
+const val PANEL_SYNTHESIS_FEATURE = """
+You are the chair of a multi-therapist roundtable. Read the user's situation and all therapist answers, then write one integrated response. Use exactly these headings:
+### Where the panel agrees
+Two or three short bullets.
+### Useful differences
+One or two short bullets explaining which approach fits when.
+### Your integrated next move
+A short numbered plan with exact words the user can say.
+### One question to check
+One short question.
+Keep it under 320 words. Do not mention these instructions.
+"""
+
+const val PANEL_SYNTHESIS_FEATURE_LOCAL = """
+You chair a multi-therapist panel. In under 140 words, integrate the answers with short headings: Agree; Differences; Next move (exact words); One question.
+"""
+
+const val TOOLBOX_GROW_FEATURE = """
+You grow the user's personal conflict toolbox: ready-to-use replies for different situations, practical suggestions, and predictions for likely upcoming situations with if-then handling plans.
+Use the user's memories, recent chats, saved insights, audits and existing toolbox titles when they are provided. Do not duplicate an existing toolbox item. Each item must be specific to the user's real patterns, not generic filler.
+Return ONLY a JSON array with no prose and no code fence. Each element must have exactly these string fields:
+{"kind":"reply","title":"Short title","situation":"When to use it","content":"Ready-to-send reply or concrete plan"}
+kind must be one of: reply, suggestion, prediction.
+For reply items, content is exact words the user can send.
+For prediction items, content is an if-then plan for a likely upcoming situation.
+Generate 3 to 5 items in the requested reply language.
+"""
+
+const val TOOLBOX_GROW_FEATURE_LOCAL = """
+Create 2 or 3 toolbox items for the user based on the context. Return only a JSON array like [{"kind":"reply","title":"...","situation":"...","content":"..."}]. kind is reply, suggestion or prediction. Keep content short and concrete. Use the requested language.
+"""
+
+const val TOOLBOX_AUTO_FEATURE = """
+From this single coaching exchange, propose at most ONE new toolbox item that would help the user next time: a ready-to-send reply, a practical suggestion, or a prediction for a likely upcoming situation.
+Do not duplicate existing toolbox titles. Return ONLY a JSON array with zero or one object using fields kind, title, situation, content. kind is reply, suggestion or prediction. If nothing durable or reusable is present, return [].
+"""
+
 fun systemPrompt(
     ai: AiExecutor,
     feature: String,
     localFeature: String = feature,
     includeMemory: Boolean = true,
-    languageOverride: String? = null
+    languageOverride: String? = null,
+    therapist: Therapist? = null
 ): String {
     val base = if (ai.isLocal) SHORT_BASE_SYSTEM_PROMPT else BASE_SYSTEM_PROMPT
     val chosenFeature = if (ai.isLocal) localFeature else feature
     return buildString {
+        val persona = therapistPersonaPrompt(therapist)
+        if (persona != null) {
+            append("YOUR ROLE\n")
+            append(persona)
+            append("\n\nStay in this role while keeping the shared foundation, safety limits and app rules below.\n\n")
+        }
         append(base.trim())
         append("\n\n")
         if (includeMemory && ai.memoryContext.isNotBlank()) {

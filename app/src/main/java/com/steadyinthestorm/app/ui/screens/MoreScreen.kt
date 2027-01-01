@@ -20,15 +20,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.steadyinthestorm.app.ui.LocalSteadyColors
-import com.steadyinthestorm.app.ui.OnAccent
 
 const val MORE_MEMORY = "memory"
+const val MORE_THERAPISTS = "therapists"
 const val MORE_AI = "ai"
+const val MORE_TOOLBOX = "toolbox"
+const val MORE_BACKUP = "backup"
 const val MORE_REFS = "refs"
 
 private val moreTabs = listOf(
     MORE_MEMORY to "Memory",
+    MORE_THERAPISTS to "Therapists",
     MORE_AI to "AI & Models",
+    MORE_TOOLBOX to "Toolbox",
+    MORE_BACKUP to "Backup",
     MORE_REFS to "References"
 )
 
@@ -40,7 +45,10 @@ fun MoreHubScreen(
     section: String,
     onSectionChange: (String) -> Unit,
     memoryContent: @Composable () -> Unit,
+    therapistsContent: @Composable () -> Unit,
     aiContent: @Composable () -> Unit,
+    toolboxContent: @Composable () -> Unit,
+    backupContent: @Composable () -> Unit,
     refsContent: @Composable () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -59,7 +67,7 @@ fun MoreHubScreen(
                     modifier = Modifier.clickable { onSectionChange(id) },
                     shape = RoundedCornerShape(12.dp),
                     color = if (active) colors.accent else colors.bgSubtle,
-                    contentColor = if (active) OnAccent else colors.textSecondary,
+                    contentColor = if (active) colors.onAccent else colors.textSecondary,
                     border = BorderStroke(1.dp, if (active) colors.accent else colors.borderMuted)
                 ) {
                     Text(
@@ -76,7 +84,10 @@ fun MoreHubScreen(
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when (section) {
                 MORE_MEMORY -> memoryContent()
+                MORE_THERAPISTS -> therapistsContent()
                 MORE_AI -> aiContent()
+                MORE_TOOLBOX -> toolboxContent()
+                MORE_BACKUP -> backupContent()
                 else -> refsContent()
             }
         }

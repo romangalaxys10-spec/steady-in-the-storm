@@ -34,6 +34,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.steadyinthestorm.app.ui.AccordionCard
+import com.steadyinthestorm.app.ui.AdaptiveColumnGrid
 import com.steadyinthestorm.app.ui.ArchwayIllustration
 import com.steadyinthestorm.app.ui.BodyText
 import com.steadyinthestorm.app.ui.EditorialTitle
@@ -255,22 +256,9 @@ private fun RulesSection() {
             trailing = "Tap a rule to expand"
         )
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val twoColumns = maxWidth >= 700.dp
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                rules.chunked(if (twoColumns) 2 else 1).forEach { rowRules ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        rowRules.forEach { rule ->
-                            RuleCard(rule = rule, modifier = Modifier.weight(1f))
-                        }
-                        if (rowRules.size == 1) {
-                            Spacer(Modifier.weight(1f))
-                        }
-                    }
-                }
+            val columns = if (maxWidth >= 700.dp) 2 else 1
+            AdaptiveColumnGrid(items = rules, columns = columns, spacing = 16.dp) { rule, itemModifier ->
+                RuleCard(rule = rule, modifier = itemModifier)
             }
         }
     }
@@ -313,39 +301,27 @@ private fun PsychologySection() {
         modifier = Modifier.fillMaxWidth()
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val twoColumns = maxWidth >= 620.dp
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                dynamics.chunked(if (twoColumns) 2 else 1).forEach { rowItems ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        rowItems.forEach { (title, description) ->
-                            SteadyCard(
-                                modifier = Modifier.weight(1f),
-                                subtle = true,
-                                contentPadding = PaddingValues(16.dp)
-                            ) {
-                                Text(
-                                    text = title,
-                                    color = LocalSteadyColors.current.textPrimary,
-                                    fontSize = 14.sp,
-                                    lineHeight = 20.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Spacer(Modifier.height(4.dp))
-                                BodyText(
-                                    text = description,
-                                    size = 13.sp,
-                                    lineHeight = 20.sp
-                                )
-                            }
-                        }
-                        if (rowItems.size == 1) {
-                            Spacer(Modifier.weight(1f))
-                        }
-                    }
+            val columns = if (maxWidth >= 620.dp) 2 else 1
+            AdaptiveColumnGrid(items = dynamics, columns = columns, spacing = 12.dp) { item, itemModifier ->
+                val (title, description) = item
+                SteadyCard(
+                    modifier = itemModifier,
+                    subtle = true,
+                    contentPadding = PaddingValues(16.dp)
+                ) {
+                    Text(
+                        text = title,
+                        color = LocalSteadyColors.current.textPrimary,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    BodyText(
+                        text = description,
+                        size = 13.sp,
+                        lineHeight = 20.sp
+                    )
                 }
             }
         }

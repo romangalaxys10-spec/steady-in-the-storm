@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.steadyinthestorm.app.ui.AdaptiveColumnGrid
 import com.steadyinthestorm.app.ui.BodyText
 import com.steadyinthestorm.app.ui.EditorialTitle
 import com.steadyinthestorm.app.ui.InfoBox
@@ -102,7 +103,7 @@ fun ReferencesScreen(modifier: Modifier = Modifier) {
             PrivacyCard()
             BibliographyCard()
             Text(
-                text = "Steady in the Storm · Native Android edition 2.1.0",
+                text = "Steady in the Storm · Native Android edition 2.2.0",
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 4.dp, bottom = 8.dp),
@@ -161,48 +162,35 @@ private fun BibliographyCard() {
             EditorialTitle("Bibliography", size = 21.sp, lineHeight = 27.sp)
 
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val twoColumns = maxWidth >= 620.dp
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    references.chunked(if (twoColumns) 2 else 1).forEach { rowItems ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            rowItems.forEach { reference ->
-                                SteadyCard(
-                                    modifier = Modifier.weight(1f),
-                                    subtle = true,
-                                    contentPadding = PaddingValues(16.dp)
-                                ) {
-                                    Text(
-                                        text = reference.author,
-                                        color = colors.textPrimary,
-                                        fontSize = 14.sp,
-                                        lineHeight = 20.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Spacer(Modifier.height(2.dp))
-                                    Text(
-                                        text = reference.work,
-                                        color = colors.textSecondary,
-                                        fontSize = 13.sp,
-                                        lineHeight = 19.sp,
-                                        fontStyle = FontStyle.Italic
-                                    )
-                                    Spacer(Modifier.height(5.dp))
-                                    Text(
-                                        text = reference.note,
-                                        color = colors.textMuted,
-                                        fontSize = 12.sp,
-                                        lineHeight = 18.sp
-                                    )
-                                }
-                            }
-                            if (rowItems.size == 1) {
-                                Spacer(Modifier.weight(1f))
-                            }
-                        }
+                val columns = if (maxWidth >= 620.dp) 2 else 1
+                AdaptiveColumnGrid(items = references, columns = columns, spacing = 12.dp) { reference, itemModifier ->
+                    SteadyCard(
+                        modifier = itemModifier,
+                        subtle = true,
+                        contentPadding = PaddingValues(16.dp)
+                    ) {
+                        Text(
+                            text = reference.author,
+                            color = colors.textPrimary,
+                            fontSize = 14.sp,
+                            lineHeight = 20.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = reference.work,
+                            color = colors.textSecondary,
+                            fontSize = 13.sp,
+                            lineHeight = 19.sp,
+                            fontStyle = FontStyle.Italic
+                        )
+                        Spacer(Modifier.height(5.dp))
+                        Text(
+                            text = reference.note,
+                            color = colors.textMuted,
+                            fontSize = 12.sp,
+                            lineHeight = 18.sp
+                        )
                     }
                 }
             }

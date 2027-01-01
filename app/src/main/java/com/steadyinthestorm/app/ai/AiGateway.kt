@@ -45,7 +45,8 @@ class AiExecutor(
     val outputLanguage: String,
     val autoMemory: Boolean,
     val localModels: List<LocalModelSpec>,
-    private val gateway: AiGateway
+    private val gateway: AiGateway,
+    val autoToolbox: Boolean = true
 ) {
     val isLocal: Boolean get() = provider.type == ProviderType.LOCAL
 
