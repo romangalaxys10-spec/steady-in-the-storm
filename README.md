@@ -20,9 +20,9 @@ Download the latest APK from the Releases page and open it on an Android 8.0 (AP
 
 - Package: `com.steadyinthestorm.app`
 - Version: 2.2.0 (version code 4)
-- Debug test build (debug key, not for production): `dist/SteadyInTheStorm-v2.2.0-debug.apk`
-- SHA-256 of the debug test build:
-  `cd38c828b9a3667ce3e9cba6417094e0559bf653fe78ce23cd611f658b507fa2`
+- Release APK: `dist/SteadyInTheStorm-v2.2.0.apk`
+- SHA-256 of `SteadyInTheStorm-v2.2.0.apk`:
+  `73e9ebaa83ec1557e97e7769187c4299dbbe31c7ec2144dddaf213c6c772d624`
 
 ## Build
 
