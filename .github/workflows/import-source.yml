@@ -17,7 +17,11 @@ jobs:
 
       - name: Download and extract source archive
         run: |
-          curl -fsSL --retry 3 -o /tmp/steady-source.tgz "https://tmpfiles.org/dl/w9eFeVIJtsmd/steady-source.tgz"
+          UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36"
+          URL="https://filebin.net/steady-import-2027-01-01/steady-source.tgz"
+          curl -fsSL -A "$UA" -c /tmp/fbjar -o /dev/null "$URL"
+          curl -fsSL -A "$UA" -b /tmp/fbjar -o /tmp/steady-source.tgz "$URL"
+          ls -l /tmp/steady-source.tgz
           tar xzf /tmp/steady-source.tgz -C .
           rm -f .github/workflows/import-source.yml
 
