@@ -1,0 +1,624 @@
+package com.steadyinthestorm.app.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Surface
+import com.steadyinthestorm.app.ui.LText as Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.steadyinthestorm.app.ai.AiExecutor
+import com.steadyinthestorm.app.ai.AiException
+import com.steadyinthestorm.app.ai.AiMessage
+import com.steadyinthestorm.app.ai.AppDatabase
+import com.steadyinthestorm.app.ai.CHAT_FEATURE
+import com.steadyinthestorm.app.ai.CHAT_FEATURE_LOCAL
+import com.steadyinthestorm.app.ai.ChatMessage
+import com.steadyinthestorm.app.ai.Conversation
+import com.steadyinthestorm.app.ai.MEMORY_EXTRACTION_SYSTEM
+import com.steadyinthestorm.app.ai.isDuplicateMemory
+import com.steadyinthestorm.app.ai.parseMemoryCandidate
+import com.steadyinthestorm.app.ai.systemPrompt
+import com.steadyinthestorm.app.ui.AccentButton
+import com.steadyinthestorm.app.ui.AiMarkdown
+import com.steadyinthestorm.app.ui.BodyText
+import com.steadyinthestorm.app.ui.EditorialTitle
+import com.steadyinthestorm.app.ui.LocalAppStrings
+import com.steadyinthestorm.app.ui.LocalSteadyColors
+import com.steadyinthestorm.app.ui.SecondaryButton
+import com.steadyinthestorm.app.ui.SectionLabel
+import com.steadyinthestorm.app.ui.SteadyTextField
+import com.steadyinthestorm.app.ui.copyToClipboard
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private val chatSuggestions = listOf(
+    "My partner just accused me of something I did not do. What do I say?",
+    "We are in the middle of a fight about money. Help me pause it.",
+    "I gave in again to keep the peace. Help me see the pattern.",
+    "Help me plan for tonight's likely friction."
+)
+
+@Composable
+internal fun ChatPanel(
+    ai: AiExecutor,
+    db: AppDatabase,
+    onMemoriesChanged: () -> Unit,
+    onToast: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = LocalSteadyColors.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var conversationId by remember { mutableStateOf(db.latestConversationId()) }
+    var messages by remember {
+        mutableStateOf(conversationId?.let { db.messages(it) } ?: emptyList())
+    }
+    var input by remember { mutableStateOf("") }
+    var sending by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var showHistory by remember { mutableStateOf(false) }
+    val scrollState = rememberScrollState()
+
+    LaunchedEffect(messages.size, sending) {
+        delay(60)
+        scrollState.animateScrollTo(scrollState.maxValue)
+    }
+
+    fun loadConversation(id: Long) {
+        if (sending) return
+        conversationId = id
+        messages = db.messages(id)
+        error = null
+    }
+
+    fun newChat() {
+        if (sending) return
+        conversationId = null
+        messages = emptyList()
+        error = null
+    }
+
+    val send: () -> Unit = send@{
+        val text = input.trim()
+        if (text.isBlank() || sending) return@send
+        input = ""
+        error = null
+        sending = true
+
+        val existingHistory = messages
+        val cid = conversationId ?: db.createConversation(titleFrom(text)).also { conversationId = it }
+        val userId = db.addMessage(cid, "user", text)
+        val updatedMessages = existingHistory + ChatMessage(
+            id = userId,
+            conversationId = cid,
+            role = "user",
+            content = text,
+            createdAt = System.currentTimeMillis()
+        )
+        messages = updatedMessages
+
+        scope.launch {
+            try {
+                val apiMessages = updatedMessages
+                    .takeLast(16)
+                    .dropWhile { it.role != "user" }
+                    .map { AiMessage(it.role, it.content.take(4000)) }
+                val system = systemPrompt(ai, CHAT_FEATURE, CHAT_FEATURE_LOCAL)
+                val reply = ai.generate(system, apiMessages, maxTokens = 1600).trim()
+                if (reply.isBlank()) throw AiException("The model returned an empty response.")
+                val assistantId = db.addMessage(cid, "assistant", reply)
+                messages = messages + ChatMessage(
+                    id = assistantId,
+                    conversationId = cid,
+                    role = "assistant",
+                    content = reply,
+                    createdAt = System.currentTimeMillis()
+                )
+                sending = false
+
+                if (ai.autoMemory && !ai.isLocal) {
+                    scope.launch {
+                        try {
+                            val raw = ai.generateCompact(
+                                systemPrompt = MEMORY_EXTRACTION_SYSTEM,
+                                messages = listOf(
+                                    AiMessage(
+                                        "user",
+                                        "User: ${text.take(1200)}\nSteady: ${reply.take(1800)}"
+                                    )
+                                )
+                            )
+                            val parsed = parseMemoryCandidate(raw) ?: return@launch
+                            val existing = withContext(Dispatchers.IO) { db.memories() }
+                            if (!isDuplicateMemory(existing, parsed.second)) {
+                                withContext(Dispatchers.IO) {
+                                    db.addMemory(parsed.first, parsed.second, "Auto from chat")
+                                }
+                                onMemoriesChanged()
+                                onToast("Memory updated")
+                            }
+                        } catch (_: Exception) {
+                            // Memory extraction is best-effort and never interrupts the chat.
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                sending = false
+                error = e.message ?: "Something went wrong. Try again."
+            }
+        }
+    }
+
+    Column(modifier = modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = if (messages.isEmpty()) "New conversation" else "Saved conversation",
+                modifier = Modifier.weight(1f),
+                color = colors.textMuted,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                fontWeight = FontWeight.Medium
+            )
+            SecondaryButton(
+                text = "History",
+                onClick = { if (!sending) showHistory = true },
+                minHeight = 38.dp
+            )
+            Spacer(Modifier.width(8.dp))
+            SecondaryButton(
+                text = "New chat",
+                onClick = { newChat() },
+                minHeight = 38.dp
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(scrollState)
+                .padding(horizontal = 16.dp)
+        ) {
+            if (messages.isEmpty() && !sending) {
+                Spacer(Modifier.height(8.dp))
+                SteadyCardWelcome(ai = ai)
+                Spacer(Modifier.height(12.dp))
+                chatSuggestions.forEach { suggestion ->
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp)
+                            .clickable { input = suggestion },
+                        shape = RoundedCornerShape(12.dp),
+                        color = colors.bgSubtle,
+                        contentColor = colors.textPrimary,
+                        border = BorderStroke(1.dp, colors.borderMuted)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = suggestion,
+                                modifier = Modifier.weight(1f),
+                                color = colors.textSecondary,
+                                fontSize = 13.sp,
+                                lineHeight = 19.sp
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(text = "Use", color = colors.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+            } else {
+                Spacer(Modifier.height(4.dp))
+                messages.forEach { message ->
+                    MessageBubble(
+                        message = message,
+                        onCopy = {
+                            if (copyToClipboard(context, message.content)) onToast("Copied to clipboard")
+                            else onToast("Could not copy text")
+                        }
+                    )
+                    Spacer(Modifier.height(10.dp))
+                }
+                if (sending) {
+                    TypingBubble(local = ai.isLocal)
+                    Spacer(Modifier.height(10.dp))
+                }
+                error?.let { message ->
+                    AiErrorCard(message = message)
+                    Spacer(Modifier.height(10.dp))
+                }
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(colors.navBg)
+                .padding(top = 1.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(colors.borderMuted)
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.Bottom
+            ) {
+                SteadyTextField(
+                    value = input,
+                    onValueChange = { input = it },
+                    placeholder = "Describe the moment or ask what to do...",
+                    modifier = Modifier.weight(1f),
+                    singleLine = false,
+                    minLines = 1,
+                    maxLines = 4
+                )
+                Spacer(Modifier.width(8.dp))
+                AccentButton(
+                    text = "Send",
+                    onClick = send,
+                    enabled = !sending && input.isNotBlank(),
+                    minHeight = 52.dp
+                )
+            }
+        }
+    }
+
+    if (showHistory) {
+        ChatHistoryDialog(
+            db = db,
+            currentId = conversationId,
+            onDismiss = { showHistory = false },
+            onSelect = { id ->
+                loadConversation(id)
+                showHistory = false
+            },
+            onDelete = { id ->
+                db.deleteConversation(id)
+                if (id == conversationId) {
+                    conversationId = null
+                    messages = emptyList()
+                    error = null
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun SteadyCardWelcome(ai: AiExecutor) {
+    val colors = LocalSteadyColors.current
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = colors.bgElevated,
+        contentColor = colors.textPrimary,
+        border = BorderStroke(1.dp, colors.borderMuted)
+    ) {
+        Column(modifier = Modifier.padding(18.dp)) {
+            SectionLabel("Start Here")
+            Spacer(Modifier.height(5.dp))
+            EditorialTitle("What is happening right now?", size = 21.sp, lineHeight = 27.sp)
+            Spacer(Modifier.height(7.dp))
+            BodyText(
+                text = if (ai.isLocal) {
+                    "Describe one moment in plain words. I will keep it short and practical, using your saved memory when it helps. On-device answers are shorter than cloud models."
+                } else {
+                    "Describe one moment in plain words. I will help you see what is in your control, what to say, and what to do next. I use your saved memory when it helps."
+                },
+                size = 13.sp,
+                lineHeight = 20.sp
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "Not a therapist, lawyer or emergency service. In immediate danger, contact local emergency services.",
+                color = colors.textMuted,
+                fontSize = 11.sp,
+                lineHeight = 16.sp
+            )
+        }
+    }
+}
+
+@Composable
+private fun MessageBubble(message: ChatMessage, onCopy: () -> Unit) {
+    val colors = LocalSteadyColors.current
+    val isUser = message.role == "user"
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(if (isUser) 0.9f else 0.98f),
+            shape = RoundedCornerShape(16.dp),
+            color = if (isUser) colors.accentSoft else colors.bgElevated,
+            contentColor = colors.textPrimary,
+            border = BorderStroke(
+                1.dp,
+                if (isUser) colors.accent.copy(alpha = 0.35f) else colors.borderMuted
+            )
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 13.dp, vertical = 11.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (isUser) "YOU" else "STEADY",
+                        modifier = Modifier.weight(1f),
+                        color = if (isUser) colors.accent else colors.textMuted,
+                        fontSize = 10.sp,
+                        lineHeight = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.2.sp
+                    )
+                    if (!isUser) {
+                        Text(
+                            text = "Copy",
+                            modifier = Modifier
+                                .clickable { onCopy() }
+                                .padding(horizontal = 4.dp, vertical = 2.dp),
+                            color = colors.textMuted,
+                            fontSize = 11.sp,
+                            lineHeight = 15.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+                Spacer(Modifier.height(5.dp))
+                if (isUser) {
+                    Text(
+                        text = message.content,
+                        color = colors.textPrimary,
+                        fontSize = 14.sp,
+                        lineHeight = 22.sp
+                    )
+                } else {
+                    AiMarkdown(
+                        text = message.content,
+                        modifier = Modifier.fillMaxWidth(),
+                        color = colors.textPrimary,
+                        fontSize = 14.sp,
+                        lineHeight = 22.sp,
+                        headingSize = 17.sp
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TypingBubble(local: Boolean) {
+    val colors = LocalSteadyColors.current
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = colors.bgElevated,
+            contentColor = colors.textPrimary,
+            border = BorderStroke(1.dp, colors.borderMuted)
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(16.dp),
+                    color = colors.accent,
+                    strokeWidth = 2.dp
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = if (local) "Running the on-device model. This can take up to a minute." else "Steady is thinking...",
+                    color = colors.textSecondary,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChatHistoryDialog(
+    db: AppDatabase,
+    currentId: Long?,
+    onDismiss: () -> Unit,
+    onSelect: (Long) -> Unit,
+    onDelete: (Long) -> Unit
+) {
+    val colors = LocalSteadyColors.current
+    var refresh by remember { mutableStateOf(0) }
+    val conversations = remember(refresh) { db.conversations() }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(20.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 470.dp),
+                shape = RoundedCornerShape(16.dp),
+                color = colors.bgElevated,
+                contentColor = colors.textPrimary,
+                border = BorderStroke(1.dp, colors.borderMuted)
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        EditorialTitle(
+                            text = "Conversation History",
+                            modifier = Modifier.weight(1f),
+                            size = 20.sp,
+                            lineHeight = 26.sp
+                        )
+                        Text(
+                            text = "Close",
+                            modifier = Modifier
+                                .clickable { onDismiss() }
+                                .padding(8.dp),
+                            color = colors.accent,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    if (conversations.isEmpty()) {
+                        BodyText(
+                            text = "No saved conversations yet. Your chats are stored only on this phone.",
+                            color = colors.textMuted,
+                            size = 13.sp,
+                            lineHeight = 19.sp
+                        )
+                    } else {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 430.dp)
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            conversations.forEach { conversation ->
+                                ConversationRow(
+                                    conversation = conversation,
+                                    selected = conversation.id == currentId,
+                                    onSelect = { onSelect(conversation.id) },
+                                    onDelete = {
+                                        onDelete(conversation.id)
+                                        refresh++
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConversationRow(
+    conversation: Conversation,
+    selected: Boolean,
+    onSelect: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val colors = LocalSteadyColors.current
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onSelect() },
+        shape = RoundedCornerShape(12.dp),
+        color = if (selected) colors.accentSoft else colors.bgSubtle,
+        contentColor = colors.textPrimary,
+        border = BorderStroke(1.dp, if (selected) colors.accent.copy(alpha = 0.5f) else colors.borderMuted)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = conversation.title,
+                    color = colors.textPrimary,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = formatShortDate(conversation.updatedAt),
+                    color = colors.textMuted,
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = "Delete",
+                modifier = Modifier
+                    .clickable { onDelete() }
+                    .padding(horizontal = 6.dp, vertical = 8.dp),
+                color = colors.textMuted,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
+    }
+}
+
+@Composable
+internal fun formatShortDate(timestamp: Long): String {
+    val locale = LocalAppStrings.current.appLanguage.locale
+    return try {
+        SimpleDateFormat("MMM d, HH:mm", locale).format(Date(timestamp))
+    } catch (e: Exception) {
+        ""
+    }
+}
+
+internal fun titleFrom(text: String): String {
+    return text.trim().replace(Regex("\\s+"), " ").take(56).ifBlank { "New conversation" }
+}
