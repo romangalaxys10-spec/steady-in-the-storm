@@ -1,0 +1,14 @@
+.gradle/
+.toolchain/
+.kotlin/
+**/build/
+local.properties
+*.iml
+.idea/
+.DS_Store
+
+# Signing secrets - never publish
+signing/
+*.jks
+*.keystore
+keystore.properties
