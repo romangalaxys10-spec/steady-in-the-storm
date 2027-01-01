@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Warm glow behind the lighthouse -->
+    <path
+        android:fillColor="#22F2EAE0"
+        android:pathData="M54,28 m-22,0 a22,22 0,1 0,44 0 a22,22 0,1 0,-44 0" />
+    <!-- Light beams -->
+    <path android:fillColor="#1AF2EAE0" android:pathData="M54,30 L16,18 L16,42 Z" />
+    <path android:fillColor="#16F2EAE0" android:pathData="M54,30 L92,22 L92,38 Z" />
+    <!-- Tower -->
+    <path android:fillColor="#F2EAE0" android:pathData="M46,74 L49,36 L59,36 L62,74 Z" />
+    <!-- Terracotta bands -->
+    <path android:fillColor="#C46D53" android:pathData="M48.1,46 L59.9,46 L60.4,52 L47.6,52 Z" />
+    <path android:fillColor="#C46D53" android:pathData="M46.9,62 L61.1,62 L62,74 L46,74 Z" />
+    <!-- Lantern room -->
+    <path android:fillColor="#262E3A" android:pathData="M47,31 L61,31 L61,36 L47,36 Z" />
+    <path android:fillColor="#F2EAE0" android:pathData="M49,32 L59,32 L59,35 L49,35 Z" />
+    <!-- Roof and finial -->
+    <path android:fillColor="#C46D53" android:pathData="M46,31 L54,24 L62,31 Z" />
+    <path android:fillColor="#F2EAE0" android:pathData="M53.2,21 L54.8,21 L54.8,25 L53.2,25 Z" />
+    <!-- Rock -->
+    <path android:fillColor="#262E3A" android:pathData="M34,80 L43,69 L65,67 L76,74 L80,80 Z" />
+    <!-- Waves -->
+    <path android:fillColor="#3B4F63" android:pathData="M10,78 Q25,72 39,78 T67,77 T98,79 L98,86 L10,86 Z" />
+    <path android:fillColor="#F2EAE0" android:fillAlpha="0.45" android:pathData="M14,82 Q29,78 43,82 T72,81 T95,83 L95,85 L14,85 Z" />
+</vector>
