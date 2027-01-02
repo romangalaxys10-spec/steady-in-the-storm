@@ -21,10 +21,10 @@ Download the latest APK from the Releases page and open it on an Android 8.0 (AP
 Updating from 2.2.0 or newer keeps your settings, AI providers and keys, chats, memories, therapists and toolbox. Android blocks an in-place update from 2.1.0 because the signing key changed; see `docs/UPGRADES.md` for what that means and how to back up first.
 
 - Package: `com.steadyinthestorm.app`
-- Version: 2.5.0 (version code 7)
-- Release APK: `dist/SteadyInTheStorm-v2.5.0.apk`
-- SHA-256 of `SteadyInTheStorm-v2.5.0.apk`:
-  `221caee3391d00533ab0d34d4a891f9a0447ca09c8faa6bad34127005a5b7b0b`
+- Version: 2.6.0 (version code 8)
+- Release APK: `dist/SteadyInTheStorm-v2.6.0.apk`
+- SHA-256 of `SteadyInTheStorm-v2.6.0.apk`:
+  `caa57b869d147b0ad8dde37dd9aaf4a54007abce251c922f23f30884a8724ce8`
 
 ## Build
 
@@ -32,6 +32,12 @@ Requirements: JDK 17 and the Android SDK (platform 35, build-tools 35.0.0).
 
 ```
 ./gradlew :app:assembleRelease
+```
+
+Run the proof tests for prompts, provider request building, retry behavior and toolbox parsing with:
+
+```
+./gradlew :app:testDebugUnitTest
 ```
 
 Release signing reads `signing/keystore.properties` (not included in this repository). Without it, the release build is unsigned. For a quick installable test build with the debug key:

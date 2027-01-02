@@ -213,31 +213,58 @@ fun systemPrompt(
     includeMemory: Boolean = true,
     languageOverride: String? = null,
     therapist: Therapist? = null,
-    humanVoice: Boolean = true
+    humanVoice: Boolean = true,
+    includeBase: Boolean = true
+): String = buildSystemPrompt(
+    isLocal = ai.isLocal,
+    memoryContext = ai.memoryContext,
+    outputLanguage = ai.outputLanguage,
+    feature = feature,
+    localFeature = localFeature,
+    includeMemory = includeMemory,
+    languageOverride = languageOverride,
+    therapist = therapist,
+    humanVoice = humanVoice,
+    includeBase = includeBase
+)
+
+fun buildSystemPrompt(
+    isLocal: Boolean,
+    memoryContext: String,
+    outputLanguage: String,
+    feature: String,
+    localFeature: String = feature,
+    includeMemory: Boolean = true,
+    languageOverride: String? = null,
+    therapist: Therapist? = null,
+    humanVoice: Boolean = true,
+    includeBase: Boolean = true
 ): String {
-    val base = if (ai.isLocal) SHORT_BASE_SYSTEM_PROMPT else BASE_SYSTEM_PROMPT
-    val chosenFeature = if (ai.isLocal) localFeature else feature
+    val base = if (isLocal) SHORT_BASE_SYSTEM_PROMPT else BASE_SYSTEM_PROMPT
+    val chosenFeature = if (isLocal) localFeature else feature
     return buildString {
         val persona = therapistPersonaPrompt(therapist)
-        if (persona != null) {
+        if (persona != null && includeBase) {
             append("YOUR ROLE\n")
             append(persona)
             append("\n\nStay in this role while keeping the shared foundation, human voice, safety limits and app rules below.\n\n")
         }
-        append(base.trim())
-        append("\n\n")
-        if (humanVoice) {
-            append(if (ai.isLocal) SHORT_HUMAN_VOICE_BLOCK.trim() else HUMAN_VOICE_BLOCK.trim())
+        if (includeBase) {
+            append(base.trim())
             append("\n\n")
+            if (humanVoice) {
+                append(if (isLocal) SHORT_HUMAN_VOICE_BLOCK.trim() else HUMAN_VOICE_BLOCK.trim())
+                append("\n\n")
+            }
         }
-        if (includeMemory && ai.memoryContext.isNotBlank()) {
+        if (includeMemory && memoryContext.isNotBlank()) {
             append("WHAT YOU REMEMBER ABOUT THE USER (use only when relevant; never recite the whole list):\n")
-            append(ai.memoryContext.trim())
+            append(memoryContext.trim())
             append("\n\n")
         }
         append(chosenFeature.trim())
         append("\n\nReply language: ")
-        append(languageInstruction(languageOverride ?: ai.outputLanguage))
+        append(languageInstruction(languageOverride ?: outputLanguage))
     }
 }
 

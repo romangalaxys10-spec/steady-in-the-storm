@@ -54,7 +54,7 @@ object AiClient {
         provider = provider,
         systemPrompt = "You are a connection test. Reply with the single word OK.",
         messages = listOf(AiMessage("user", "Reply with OK.")),
-        maxTokens = 64,
+        maxTokens = 512,
         temperature = 0f
     ).trim()
 
@@ -177,11 +177,63 @@ object AiClient {
         maxTokens: Int,
         temperature: Float
     ): String {
+        val uri = runCatching { URI(base) }.getOrNull()
         val headers = buildMap {
             put("Content-Type", "application/json")
             put("Accept", "application/json")
             if (provider.apiKey.isNotBlank()) put("Authorization", "Bearer ${provider.apiKey.trim()}")
         }
+        var system = systemPrompt.trim()
+        var limit = maxTokens
+        var controls = true
+        var lastReason = ""
+        for (attempt in 0 until 3) {
+            val body = buildOpenAiBody(
+                provider = provider,
+                uri = uri,
+                systemPrompt = system,
+                messages = messages,
+                maxTokens = limit,
+                temperature = temperature,
+                includeReasoningControls = controls
+            )
+            val raw = try {
+                httpPostJson("$base/chat/completions", headers, body.toString(), readTimeoutMs = 180_000)
+            } catch (e: AiException) {
+                // Some OpenAI-compatible servers reject thinking or effort fields.
+                if (controls && attempt == 0 && e.message.orEmpty().startsWith("HTTP 400")) {
+                    controls = false
+                    limit = (limit * 2).coerceAtMost(16_384)
+                    system = shorterSystemPrompt(system)
+                    continue
+                }
+                throw e
+            }
+            val (text, reason, refusal) = parseOpenAiChoice(raw)
+            if (text.isNotBlank()) return text
+            if (refusal.isNotBlank()) throw AiException("The provider refused this request: $refusal")
+            if (reason.equals("content_filter", true)) throw AiException("The provider's safety filter blocked this answer.")
+            lastReason = reason
+            if (attempt < 2) {
+                limit = (limit * 3).coerceAtMost(16_384)
+                system = shorterSystemPrompt(system)
+            }
+        }
+        if (lastReason.equals("length", true)) {
+            throw AiException("The answer was cut off before any text appeared. Try a shorter request.")
+        }
+        throw AiException("The provider returned an empty response. Try another model or a shorter request.")
+    }
+
+    internal fun buildOpenAiBody(
+        provider: AiProvider,
+        uri: URI?,
+        systemPrompt: String,
+        messages: List<AiMessage>,
+        maxTokens: Int,
+        temperature: Float,
+        includeReasoningControls: Boolean = true
+    ): JSONObject {
         val chatMessages = JSONArray()
         chatMessages.put(JSONObject().put("role", "system").put("content", systemPrompt.trim()))
         mergeConsecutive(messages).forEach { message ->
@@ -190,15 +242,60 @@ object AiClient {
         val body = JSONObject()
             .put("model", provider.selectedModel.trim())
             .put("messages", chatMessages)
-        if (isReasoningModel(provider.selectedModel)) {
+        val model = provider.selectedModel.trim()
+        val modelBase = model.substringAfterLast('/').lowercase(Locale.US)
+        val reasoning = isReasoningModel(model)
+        if (reasoning) {
             body.put("max_completion_tokens", maxTokens)
         } else {
             body.put("max_tokens", maxTokens)
             body.put("temperature", temperature.toDouble())
         }
-        val root = JSONObject(
-            httpPostJson("$base/chat/completions", headers, body.toString(), readTimeoutMs = 180_000)
-        )
+        if (includeReasoningControls) {
+            when {
+                isZaiHost(uri) && modelBase.startsWith("glm-") -> {
+                    // Z.AI GLM reasoning models burn the output budget on thinking unless it is
+                    // disabled. Forced-thinking GLM 5.3/5.4 accept a low effort instead.
+                    if (modelBase.startsWith("glm-5.3") || modelBase.startsWith("glm-5.4")) {
+                        body.put("reasoning_effort", "low")
+                    } else {
+                        body.put("thinking", JSONObject().put("type", "disabled"))
+                    }
+                }
+                modelBase.startsWith("o1") || modelBase.startsWith("o3") ||
+                    modelBase.startsWith("o4") || modelBase.startsWith("gpt-5") ->
+                    body.put("reasoning_effort", "low")
+                modelBase.startsWith("qwen3") && uri?.host?.lowercase(Locale.US) == "dashscope.aliyuncs.com" ->
+                    body.put("enable_thinking", false)
+            }
+        }
+        return body
+    }
+
+    private fun isZaiHost(uri: URI?): Boolean {
+        val host = uri?.host?.lowercase(Locale.US) ?: return false
+        return host == "api.z.ai" || host.endsWith(".z.ai") ||
+            host == "open.bigmodel.cn" || host.endsWith(".bigmodel.cn")
+    }
+
+    internal fun shorterSystemPrompt(system: String): String {
+        val trimmed = system.trim()
+        val jsonMarker = trimmed.indexOf("Return ONLY a JSON array")
+        if (jsonMarker >= 0) {
+            val jsonPart = trimmed.substring(jsonMarker)
+            val languageMarker = "Reply language: "
+            val languageIndex = trimmed.lastIndexOf(languageMarker)
+            return if (languageIndex >= 0 && !jsonPart.contains(languageMarker)) {
+                jsonPart + "\n\n" + trimmed.substring(languageIndex)
+            } else {
+                jsonPart
+            }
+        }
+        return trimmed.takeLast(1800).trim()
+    }
+
+    private fun parseOpenAiChoice(raw: String): Triple<String, String, String> {
+        val root = JSONObject(raw)
         val choice = root.optJSONArray("choices")?.optJSONObject(0)
         val message = choice?.optJSONObject("message")
         val content = message?.opt("content")
@@ -214,14 +311,9 @@ object AiClient {
             }
             else -> ""
         }.trim()
-
-        if (text.isNotBlank()) return text
         val refusal = message?.optString("refusal").orEmpty()
-        if (refusal.isNotBlank()) throw AiException("The provider refused this request: $refusal")
         val reason = choice?.optString("finish_reason").orEmpty()
-        if (reason.equals("content_filter", true)) throw AiException("The provider's safety filter blocked this answer.")
-        if (reason.equals("length", true)) throw AiException("The answer was cut off before any text appeared. Try a shorter request.")
-        throw AiException("The provider returned an empty response. Try another model or a shorter request.")
+        return Triple(text, reason, refusal)
     }
 
     private fun generateAnthropic(
@@ -238,28 +330,34 @@ object AiClient {
             "Content-Type" to "application/json",
             "Accept" to "application/json"
         )
-        val chatArray = JSONArray()
-        mergeConsecutive(messages).forEach { message ->
-            chatArray.put(JSONObject().put("role", message.role).put("content", message.content.trim()))
-        }
-        val body = JSONObject()
-            .put("model", provider.selectedModel.trim())
-            .put("max_tokens", maxTokens)
-            .put("system", systemPrompt.trim())
-            .put("messages", chatArray)
-            .put("temperature", temperature.toDouble())
-        val root = JSONObject(httpPostJson("$base/messages", headers, body.toString(), readTimeoutMs = 180_000))
-        val content = root.optJSONArray("content")
-        val text = buildString {
-            if (content != null) {
-                for (i in 0 until content.length()) {
-                    val part = content.optJSONObject(i) ?: continue
-                    if (part.optString("type") == "text") append(part.optString("text"))
-                }
+        var system = systemPrompt.trim()
+        var limit = maxTokens
+        for (attempt in 0 until 2) {
+            val chatArray = JSONArray()
+            mergeConsecutive(messages).forEach { message ->
+                chatArray.put(JSONObject().put("role", message.role).put("content", message.content.trim()))
             }
-        }.trim()
-        if (text.isNotBlank()) return text
-        if (root.optString("stop_reason") == "refusal") throw AiException("Claude refused this request.")
+            val body = JSONObject()
+                .put("model", provider.selectedModel.trim())
+                .put("max_tokens", limit)
+                .put("system", system)
+                .put("messages", chatArray)
+                .put("temperature", temperature.toDouble())
+            val root = JSONObject(httpPostJson("$base/messages", headers, body.toString(), readTimeoutMs = 180_000))
+            val content = root.optJSONArray("content")
+            val text = buildString {
+                if (content != null) {
+                    for (i in 0 until content.length()) {
+                        val part = content.optJSONObject(i) ?: continue
+                        if (part.optString("type") == "text") append(part.optString("text"))
+                    }
+                }
+            }.trim()
+            if (text.isNotBlank()) return text
+            if (root.optString("stop_reason") == "refusal") throw AiException("Claude refused this request.")
+            limit = (limit * 3).coerceAtMost(16_384)
+            system = shorterSystemPrompt(system)
+        }
         throw AiException("Claude returned an empty response. Try another model or a shorter request.")
     }
 
@@ -276,49 +374,51 @@ object AiClient {
             "Content-Type" to "application/json",
             "Accept" to "application/json"
         )
-        val contents = JSONArray()
-        mergeConsecutive(messages).forEach { message ->
-            val role = if (message.role == "assistant") "model" else "user"
-            contents.put(
-                JSONObject()
-                    .put("role", role)
-                    .put("parts", JSONArray().put(JSONObject().put("text", message.content.trim())))
-            )
-        }
-        val body = JSONObject()
-            .put(
-                "systemInstruction",
-                JSONObject().put("parts", JSONArray().put(JSONObject().put("text", systemPrompt.trim())))
-            )
-            .put("contents", contents)
-            .put(
-                "generationConfig",
-                JSONObject()
-                    .put("temperature", temperature.toDouble())
-                    .put("maxOutputTokens", maxTokens)
-            )
         val model = provider.selectedModel.trim().removePrefix("models/")
-        val root = JSONObject(
-            httpPostJson("$base/models/$model:generateContent", headers, body.toString(), readTimeoutMs = 180_000)
-        )
-        val candidate = root.optJSONArray("candidates")?.optJSONObject(0)
-        val parts = candidate?.optJSONObject("content")?.optJSONArray("parts")
-        val text = buildString {
-            if (parts != null) {
-                for (i in 0 until parts.length()) {
-                    val part = parts.optJSONObject(i) ?: continue
-                    if (!part.has("thought") || !part.optBoolean("thought")) {
-                        append(part.optString("text"))
+        var system = systemPrompt.trim()
+        var limit = maxTokens
+        for (attempt in 0 until 2) {
+            val contents = JSONArray()
+            mergeConsecutive(messages).forEach { message ->
+                val role = if (message.role == "assistant") "model" else "user"
+                contents.put(
+                    JSONObject()
+                        .put("role", role)
+                        .put("parts", JSONArray().put(JSONObject().put("text", message.content.trim())))
+                )
+            }
+            val body = JSONObject()
+                .put(
+                    "systemInstruction",
+                    JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system)))
+                )
+                .put("contents", contents)
+                .put(
+                    "generationConfig",
+                    JSONObject()
+                        .put("temperature", temperature.toDouble())
+                        .put("maxOutputTokens", limit)
+                )
+            val root = JSONObject(
+                httpPostJson("$base/models/$model:generateContent", headers, body.toString(), readTimeoutMs = 180_000)
+            )
+            val candidate = root.optJSONArray("candidates")?.optJSONObject(0)
+            val parts = candidate?.optJSONObject("content")?.optJSONArray("parts")
+            val text = buildString {
+                if (parts != null) {
+                    for (i in 0 until parts.length()) {
+                        val part = parts.optJSONObject(i) ?: continue
+                        if (!part.has("thought") || !part.optBoolean("thought")) {
+                            append(part.optString("text"))
+                        }
                     }
                 }
-            }
-        }.trim()
-        if (text.isNotBlank()) return text
-        val block = root.optJSONObject("promptFeedback")?.optString("blockReason").orEmpty()
-        if (block.isNotBlank()) throw AiException("Gemini blocked this request ($block). Try rephrasing it.")
-        val finish = candidate?.optString("finishReason").orEmpty()
-        if (finish.isNotBlank() && finish != "STOP") {
-            throw AiException("Gemini did not answer (finish reason: $finish). Try a shorter request.")
+            }.trim()
+            if (text.isNotBlank()) return text
+            val block = root.optJSONObject("promptFeedback")?.optString("blockReason").orEmpty()
+            if (block.isNotBlank()) throw AiException("Gemini blocked this request ($block). Try rephrasing it.")
+            limit = (limit * 3).coerceAtMost(16_384)
+            system = shorterSystemPrompt(system)
         }
         throw AiException("Gemini returned an empty response. Try another model or a shorter request.")
     }
@@ -336,27 +436,33 @@ object AiClient {
             put("Accept", "application/json")
             if (provider.apiKey.isNotBlank()) put("Authorization", "Bearer ${provider.apiKey.trim()}")
         }
-        val chatMessages = JSONArray()
-        chatMessages.put(JSONObject().put("role", "system").put("content", systemPrompt.trim()))
-        mergeConsecutive(messages).forEach { message ->
-            chatMessages.put(JSONObject().put("role", message.role).put("content", message.content.trim()))
-        }
-        val body = JSONObject()
-            .put("model", provider.selectedModel.trim())
-            .put("messages", chatMessages)
-            .put("stream", false)
-            .put(
-                "options",
-                JSONObject()
-                    .put("temperature", temperature.toDouble())
-                    .put("num_predict", maxTokens)
+        var system = systemPrompt.trim()
+        var limit = maxTokens
+        for (attempt in 0 until 2) {
+            val chatMessages = JSONArray()
+            chatMessages.put(JSONObject().put("role", "system").put("content", system))
+            mergeConsecutive(messages).forEach { message ->
+                chatMessages.put(JSONObject().put("role", message.role).put("content", message.content.trim()))
+            }
+            val body = JSONObject()
+                .put("model", provider.selectedModel.trim())
+                .put("messages", chatMessages)
+                .put("stream", false)
+                .put(
+                    "options",
+                    JSONObject()
+                        .put("temperature", temperature.toDouble())
+                        .put("num_predict", limit)
+                )
+            val root = JSONObject(
+                httpPostJson(ollamaUrl(base, "chat"), headers, body.toString(), readTimeoutMs = 300_000)
             )
-        val root = JSONObject(
-            httpPostJson(ollamaUrl(base, "chat"), headers, body.toString(), readTimeoutMs = 300_000)
-        )
-        root.optString("error").takeIf { it.isNotBlank() }?.let { throw AiException("Ollama: $it") }
-        val text = root.optJSONObject("message")?.optString("content").orEmpty().trim()
-        if (text.isNotBlank()) return text
+            root.optString("error").takeIf { it.isNotBlank() }?.let { throw AiException("Ollama: $it") }
+            val text = root.optJSONObject("message")?.optString("content").orEmpty().trim()
+            if (text.isNotBlank()) return text
+            limit = (limit * 2).coerceAtMost(8192)
+            system = shorterSystemPrompt(system)
+        }
         throw AiException("The Ollama server returned an empty response. Check that the model is loaded.")
     }
 

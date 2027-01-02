@@ -12,7 +12,7 @@ class AiGateway(context: Context) {
         localModels: List<LocalModelSpec>,
         systemPrompt: String,
         messages: List<AiMessage>,
-        maxTokens: Int = 2048,
+        maxTokens: Int = 3072,
         temperature: Float = 0.6f
     ): String {
         if (provider.type == ProviderType.LOCAL) {
@@ -53,12 +53,12 @@ class AiExecutor(
     suspend fun generate(
         systemPrompt: String,
         messages: List<AiMessage>,
-        maxTokens: Int = 2048,
+        maxTokens: Int = 3072,
         temperature: Float = 0.6f
     ): String = gateway.generate(provider, localModels, systemPrompt, messages, maxTokens, temperature)
 
     suspend fun generateCompact(
         systemPrompt: String,
         messages: List<AiMessage>
-    ): String = gateway.generate(provider, localModels, systemPrompt, messages, maxTokens = 160, temperature = 0.2f)
+    ): String = gateway.generate(provider, localModels, systemPrompt, messages, maxTokens = 768, temperature = 0.2f)
 }

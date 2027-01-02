@@ -110,7 +110,7 @@ internal fun QuickSosPanel(
                 val reply = ai.generate(
                     systemPrompt = system,
                     messages = listOf(AiMessage("user", user)),
-                    maxTokens = if (ai.isLocal) 650 else 1000
+                    maxTokens = if (ai.isLocal) 650 else 2048
                 ).trim()
                 if (reply.isBlank()) throw AiException("The model returned an empty response.")
                 result = reply
@@ -277,7 +277,7 @@ internal fun ReplyLabPanel(
                 val reply = ai.generate(
                     systemPrompt = system,
                     messages = listOf(AiMessage("user", user)),
-                    maxTokens = if (ai.isLocal) 800 else 1400
+                    maxTokens = if (ai.isLocal) 800 else 2560
                 ).trim()
                 if (reply.isBlank()) throw AiException("The model returned an empty response.")
                 result = reply
@@ -433,7 +433,7 @@ internal fun DebriefPanel(
                 val reply = ai.generate(
                     systemPrompt = system,
                     messages = listOf(AiMessage("user", user)),
-                    maxTokens = if (ai.isLocal) 800 else 1500
+                    maxTokens = if (ai.isLocal) 800 else 3072
                 ).trim()
                 if (reply.isBlank()) throw AiException("The model returned an empty response.")
                 result = reply

@@ -19,8 +19,8 @@ android {
         applicationId = "com.steadyinthestorm.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "2.5.0"
+        versionCode = 8
+        versionName = "2.6.0"
     }
 
     signingConfigs {
@@ -74,4 +74,6 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("com.google.mediapipe:tasks-genai:0.10.27")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }

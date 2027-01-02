@@ -105,7 +105,8 @@ val defaultToolboxItems: List<ToolboxItem> = listOf(
  * and falls back to simple labeled blocks or pipe-delimited lines for weaker local models.
  */
 fun parseToolboxDrafts(raw: String): List<ToolboxDraft> {
-    val text = raw.trim()
+    val text = stripThinking(raw)
+        .trim()
         .removePrefix("```json").removePrefix("```JSON").removePrefix("```")
         .removeSuffix("```")
         .trim()
@@ -123,31 +124,88 @@ fun parseToolboxDrafts(raw: String): List<ToolboxDraft> {
     return emptyList()
 }
 
+private fun stripThinking(raw: String): String {
+    var text = raw
+    val thinkTag = Regex("(?is)<think>.*?</think>")
+    text = thinkTag.replace(text, "")
+    val bareThink = Regex("(?is)^\\s*<think>.*")
+    text = bareThink.replace(text, "")
+    return text.trim()
+}
+
 private fun parseJsonDrafts(text: String): List<ToolboxDraft> {
     val start = text.indexOf('[')
     val end = text.lastIndexOf(']')
-    if (start < 0 || end <= start) return emptyList()
-    return try {
-        val array = JSONArray(text.substring(start, end + 1))
-        val drafts = mutableListOf<ToolboxDraft>()
-        for (i in 0 until array.length()) {
-            val obj = array.optJSONObject(i) ?: continue
-            val title = obj.optString("title").trim()
-            val content = obj.optString("content").trim()
-            if (title.isBlank() || content.isBlank()) continue
-            drafts.add(
-                ToolboxDraft(
-                    kind = ToolboxKind.normalize(obj.optString("kind")),
-                    title = title.take(100),
-                    situation = obj.optString("situation").trim().take(400),
-                    content = content.take(2400)
-                )
-            )
+    if (start >= 0 && end > start) {
+        try {
+            val array = JSONArray(text.substring(start, end + 1))
+            val drafts = draftListFrom(array)
+            if (drafts.isNotEmpty()) return drafts
+        } catch (_: Exception) {
+            // Fall through and salvage complete objects from a truncated array.
         }
-        drafts
-    } catch (e: Exception) {
-        emptyList()
     }
+    return salvageJsonObjects(text)
+}
+
+private fun draftListFrom(array: JSONArray): List<ToolboxDraft> = buildList {
+    for (i in 0 until array.length()) {
+        val obj = array.optJSONObject(i) ?: continue
+        val draft = draftFrom(obj) ?: continue
+        add(draft)
+    }
+}
+
+private fun draftFrom(obj: JSONObject): ToolboxDraft? {
+    val title = obj.optString("title").trim()
+    val content = obj.optString("content").trim()
+    if (title.isBlank() || content.isBlank()) return null
+    return ToolboxDraft(
+        kind = ToolboxKind.normalize(obj.optString("kind")),
+        title = title.take(100),
+        situation = obj.optString("situation").trim().take(400),
+        content = content.take(2400)
+    )
+}
+
+private fun salvageJsonObjects(text: String): List<ToolboxDraft> {
+    val drafts = mutableListOf<ToolboxDraft>()
+    var index = 0
+    while (index < text.length) {
+        val open = text.indexOf('{', index)
+        if (open < 0) break
+        var depth = 0
+        var inString = false
+        var escaped = false
+        var close = -1
+        for (i in open until text.length) {
+            val ch = text[i]
+            if (inString) {
+                when {
+                    escaped -> escaped = false
+                    ch == '\\' -> escaped = true
+                    ch == '"' -> inString = false
+                }
+                continue
+            }
+            when (ch) {
+                '"' -> inString = true
+                '{' -> depth++
+                '}' -> {
+                    depth--
+                    if (depth == 0) {
+                        close = i
+                        break
+                    }
+                }
+            }
+        }
+        if (close < 0) break
+        runCatching { draftFrom(JSONObject(text.substring(open, close + 1))) }
+            .getOrNull()?.let { drafts.add(it) }
+        index = close + 1
+    }
+    return drafts
 }
 
 private fun parseLabeledBlocks(text: String): List<ToolboxDraft> {

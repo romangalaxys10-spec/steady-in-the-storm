@@ -637,7 +637,7 @@ private fun DailyAiSection(
                 val reply = currentAi.generate(
                     systemPrompt = system,
                     messages = listOf(AiMessage("user", userMessage)),
-                    maxTokens = if (currentAi.isLocal) 650 else 1000
+                    maxTokens = if (currentAi.isLocal) 650 else 2048
                 ).trim()
                 if (reply.isBlank()) throw AiException("The model returned an empty response.")
                 result = reply

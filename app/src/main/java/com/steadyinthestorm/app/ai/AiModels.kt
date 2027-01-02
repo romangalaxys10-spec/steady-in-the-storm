@@ -536,7 +536,13 @@ fun guessModel(type: ProviderType, models: List<String>): String {
 
 fun isReasoningModel(modelId: String): Boolean {
     val base = modelId.substringAfterLast('/').lowercase(Locale.US)
-    return base.startsWith("o1") || base.startsWith("o3") || base.startsWith("o4") || base.startsWith("gpt-5")
+    val reasoningPrefixes = listOf(
+        "o1", "o3", "o4", "gpt-5", "glm-4.5", "glm-4.6", "glm-4.7", "glm-5",
+        "deepseek-r1", "qwq", "qwen3", "kimi-k2", "gemini-2.5",
+        "claude-3.7", "claude-sonnet-4", "claude-opus-4", "claude-haiku-4"
+    )
+    return reasoningPrefixes.any { base.startsWith(it) } ||
+        base.contains("-thinking") || base.contains("-reasoner") || base.contains("-reasoning")
 }
 
 val memoryCategories = listOf(

@@ -207,7 +207,7 @@ internal fun ChatPanel(
                             val reply = ai.generate(
                                 systemPrompt = system,
                                 messages = history + AiMessage("user", panelUser),
-                                maxTokens = if (ai.isLocal) 450 else 700,
+                                maxTokens = if (ai.isLocal) 450 else 2048,
                                 temperature = 0.65f
                             ).trim()
                             if (reply.isBlank()) throw AiException("${therapist.name} returned an empty answer.")
@@ -237,7 +237,7 @@ internal fun ChatPanel(
                     val synthesis = ai.generate(
                         systemPrompt = systemPrompt(ai, PANEL_SYNTHESIS_FEATURE, PANEL_SYNTHESIS_FEATURE_LOCAL),
                         messages = listOf(AiMessage("user", synthesisInput)),
-                        maxTokens = if (ai.isLocal) 550 else 1100,
+                        maxTokens = if (ai.isLocal) 550 else 2560,
                         temperature = 0.5f
                     ).trim()
                     if (synthesis.isBlank()) throw AiException("The chair returned an empty summary.")
@@ -260,7 +260,7 @@ internal fun ChatPanel(
                     val reply = ai.generate(
                         systemPrompt = system,
                         messages = history + AiMessage("user", lastUserContent),
-                        maxTokens = 1600
+                        maxTokens = if (ai.isLocal) 550 else 3072
                     ).trim()
                     if (reply.isBlank()) throw AiException("The model returned an empty response.")
                     val assistantId = db.addMessage(

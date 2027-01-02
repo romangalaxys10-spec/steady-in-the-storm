@@ -18,14 +18,31 @@ object ToolboxGrower {
     ): List<ToolboxItem> {
         val existing = withContext(Dispatchers.IO) { db.toolboxItems() }
         val context = buildContext(db, existing, extraContext, local = ai.isLocal)
-        val system = systemPrompt(ai, TOOLBOX_GROW_FEATURE, TOOLBOX_GROW_FEATURE_LOCAL, includeMemory = true, humanVoice = false)
-        val reply = ai.generate(
-            systemPrompt = system,
-            messages = listOf(AiMessage("user", context)),
-            maxTokens = if (ai.isLocal) 800 else 1500,
-            temperature = 0.7f
-        ).trim()
-        val drafts = parseToolboxDrafts(reply)
+            .take(if (ai.isLocal) 1200 else 2600)
+        val system = systemPrompt(
+            ai = ai,
+            feature = TOOLBOX_GROW_FEATURE,
+            localFeature = TOOLBOX_GROW_FEATURE_LOCAL,
+            includeMemory = true,
+            humanVoice = false,
+            includeBase = false
+        )
+        var drafts = generateDrafts(
+            ai = ai,
+            system = system,
+            userMessage = context,
+            maxTokens = if (ai.isLocal) 800 else 4096
+        )
+        if (drafts.isEmpty() && !ai.isLocal) {
+            // Fall back to a shorter prompt and a smaller batch before giving up.
+            val lean = buildContext(db, existing, extraContext, local = false).take(1400)
+            drafts = generateDrafts(
+                ai = ai,
+                system = system,
+                userMessage = "Suggest 2 specific toolbox items from this context. Return a JSON array only.\n\n$lean",
+                maxTokens = 4096
+            )
+        }
         return saveDrafts(db, drafts, existing, source = "AI grown", language = ai.outputLanguage, maxItems = maxItems)
     }
 
@@ -41,19 +58,42 @@ object ToolboxGrower {
         val context = buildString {
             append("Existing toolbox titles (do not duplicate): ").append(titles.ifBlank { "none" })
             append("\n\nRecent exchange:\n")
-            append("User: ").append(userText.trim().take(1400))
-            append("\n\nCoach: ").append(assistantText.trim().take(2200))
+            append("User: ").append(userText.trim().take(1000))
+            append("\n\nCoach: ").append(assistantText.trim().take(1500))
             append("\n\nReturn [] if nothing reusable is present, or a JSON array with one new item.")
         }
-        val system = systemPrompt(ai, TOOLBOX_AUTO_FEATURE, TOOLBOX_AUTO_FEATURE, includeMemory = false, humanVoice = false)
+        val system = systemPrompt(
+            ai = ai,
+            feature = TOOLBOX_AUTO_FEATURE,
+            localFeature = TOOLBOX_AUTO_FEATURE,
+            includeMemory = false,
+            humanVoice = false,
+            includeBase = false
+        )
+        val drafts = generateDrafts(ai, system, context, maxTokens = 2048)
+        return saveDrafts(db, drafts, existing, source = "AI auto", language = ai.outputLanguage, maxItems = 1)
+    }
+
+    private suspend fun generateDrafts(
+        ai: AiExecutor,
+        system: String,
+        userMessage: String,
+        maxTokens: Int
+    ): List<ToolboxDraft> = try {
         val reply = ai.generate(
             systemPrompt = system,
-            messages = listOf(AiMessage("user", context)),
-            maxTokens = 700,
+            messages = listOf(AiMessage("user", userMessage)),
+            maxTokens = maxTokens,
             temperature = 0.5f
         ).trim()
-        val drafts = parseToolboxDrafts(reply)
-        return saveDrafts(db, drafts, existing, source = "AI auto", language = ai.outputLanguage, maxItems = 1)
+        parseToolboxDrafts(reply)
+    } catch (e: Exception) {
+        val message = e.message.orEmpty().lowercase(Locale.US)
+        if (message.contains("cut off") || message.contains("empty") || message.startsWith("http 400")) {
+            emptyList()
+        } else {
+            throw e
+        }
     }
 
     suspend fun saveManualDraft(
