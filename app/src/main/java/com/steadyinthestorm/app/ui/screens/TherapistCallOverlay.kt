@@ -17,7 +17,10 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -203,17 +206,18 @@ fun TherapistCallOverlay(
         }
     }
 
+    val keyboardOpen = WindowInsets.ime.asPaddingValues().calculateBottomPadding() > 0.dp
     val orbScale by animateFloatAsState(
-        targetValue = when (phase) {
-            CallPhase.LISTENING -> 1.14f
-            CallPhase.THINKING -> 1.04f
-            CallPhase.SPEAKING -> 1.20f
-            CallPhase.IDLE -> 0.92f
+        targetValue = when {
+            keyboardOpen -> 1.0f
+            phase == CallPhase.LISTENING -> 1.14f
+            phase == CallPhase.SPEAKING -> 1.20f
+            else -> 0.92f
         },
         animationSpec = tween(900),
         label = "callOrb"
     )
-    val keyboardOpen = WindowInsets.ime.asPaddingValues().calculateBottomPadding() > 0.dp
+    val orbSize = if (keyboardOpen) 56.dp else 84.dp
 
     Dialog(
         onDismissRequest = {
@@ -299,19 +303,19 @@ fun TherapistCallOverlay(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 2.dp),
+                        .padding(vertical = 4.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(if (keyboardOpen) 64.dp else 92.dp)
+                            .size(orbSize)
                             .graphicsLayer(scaleX = orbScale, scaleY = orbScale)
                             .clip(CircleShape)
                             .background(colors.accentSoft)
                     )
                     Box(
                         modifier = Modifier
-                            .size(if (keyboardOpen) 42.dp else 56.dp)
+                            .size(orbSize * 0.62f)
                             .clip(CircleShape)
                             .background(colors.accent)
                     ) {
@@ -326,7 +330,6 @@ fun TherapistCallOverlay(
                         )
                     }
                 }
-
                 Text(
                     text = when (phase) {
                         CallPhase.IDLE -> "Tap the mic to talk"
@@ -450,8 +453,14 @@ fun TherapistCallOverlay(
                         placeholder = "Type a message...",
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 44.dp),
+                            .heightIn(min = 48.dp),
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        onImeAction = {
+                            val message = typedText
+                            typedText = ""
+                            sendUserText(message)
+                        },
                         onStatus = onToast
                     )
                     AccentButton(
@@ -462,8 +471,8 @@ fun TherapistCallOverlay(
                             sendUserText(message)
                         },
                         enabled = typedText.isNotBlank(),
-                        modifier = Modifier.widthIn(min = 64.dp),
-                        minHeight = 44.dp
+                        modifier = Modifier.widthIn(min = 72.dp),
+                        minHeight = 48.dp
                     )
                 }
             }
