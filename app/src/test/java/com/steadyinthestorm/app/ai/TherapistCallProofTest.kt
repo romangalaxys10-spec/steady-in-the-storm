@@ -65,6 +65,8 @@ class TherapistCallProofTest {
         assertTrue(overlay.contains("rememberVoiceInput("))
         assertTrue(overlay.contains("tts.speak(reply)"))
         assertTrue(overlay.contains("VoiceTextField("))
+        assertTrue(overlay.contains("VoiceTextField("))
         assertTrue(overlay.contains("Type a message..."))
+        assertTrue(overlay.contains("WindowInsets.ime"))
     }
 }
