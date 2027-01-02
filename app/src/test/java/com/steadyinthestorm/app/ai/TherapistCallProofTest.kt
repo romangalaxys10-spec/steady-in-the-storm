@@ -70,5 +70,8 @@ class TherapistCallProofTest {
         assertTrue(overlay.contains("WindowInsets.ime"))
         assertTrue(overlay.contains("ImeAction.Send"))
         assertTrue(overlay.contains("sendUserText("))
+        assertTrue(overlay.contains("WindowInsets.safeDrawing"))
+        assertTrue(overlay.contains("juicyPress(onClick"))
+        assertTrue(overlay.contains("onOrbTap"))
     }
 }

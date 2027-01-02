@@ -9,31 +9,30 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import android.view.WindowManager
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.Stop
-import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import com.steadyinthestorm.app.ui.LText as Text
@@ -43,6 +42,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,6 +52,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -67,7 +69,6 @@ import com.steadyinthestorm.app.ai.Therapist
 import com.steadyinthestorm.app.ai.buildSystemPrompt
 import com.steadyinthestorm.app.ui.AccentButton
 import com.steadyinthestorm.app.ui.LocalSteadyColors
-import com.steadyinthestorm.app.ui.SecondaryButton
 import com.steadyinthestorm.app.ui.juicyPress
 import com.steadyinthestorm.app.ui.rememberSteadyHaptics
 import com.steadyinthestorm.app.ui.rememberTtsController
@@ -206,6 +207,15 @@ fun TherapistCallOverlay(
         }
     }
 
+    val view = LocalView.current
+    SideEffect {
+        (view.parent as? DialogWindowProvider)?.window?.let { window ->
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            @Suppress("DEPRECATION")
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        }
+    }
+
     val keyboardOpen = WindowInsets.ime.asPaddingValues().calculateBottomPadding() > 0.dp
     val orbScale by animateFloatAsState(
         targetValue = when {
@@ -218,6 +228,18 @@ fun TherapistCallOverlay(
         label = "callOrb"
     )
     val orbSize = if (keyboardOpen) 56.dp else 84.dp
+
+    fun onOrbTap() {
+        when (phase) {
+            CallPhase.IDLE -> startListening()
+            CallPhase.LISTENING -> {
+                voice.stop()
+                phase = CallPhase.IDLE
+            }
+            CallPhase.SPEAKING -> tts.stop()
+            CallPhase.THINKING -> Unit
+        }
+    }
 
     Dialog(
         onDismissRequest = {
@@ -232,8 +254,7 @@ fun TherapistCallOverlay(
             modifier = Modifier
                 .fillMaxSize()
                 .background(colors.bgPrimary)
-                .statusBarsPadding()
-                .imePadding()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(horizontal = 14.dp, vertical = 8.dp)
         ) {
             Column(
@@ -300,49 +321,69 @@ fun TherapistCallOverlay(
                     )
                 }
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp),
-                    contentAlignment = Alignment.Center
-                ) {
+                if (!keyboardOpen) {
                     Box(
                         modifier = Modifier
-                            .size(orbSize)
-                            .graphicsLayer(scaleX = orbScale, scaleY = orbScale)
-                            .clip(CircleShape)
-                            .background(colors.accentSoft)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(orbSize * 0.62f)
-                            .clip(CircleShape)
-                            .background(colors.accent)
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = when (phase) {
-                                CallPhase.SPEAKING -> Icons.Outlined.VolumeUp
-                                else -> Icons.Outlined.Mic
-                            },
-                            contentDescription = null,
-                            tint = colors.onAccent,
-                            modifier = Modifier.align(Alignment.Center).size(22.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(orbSize)
+                                .graphicsLayer(scaleX = orbScale, scaleY = orbScale)
+                                .juicyPress(onClick = { onOrbTap() })
+                                .clip(CircleShape)
+                                .background(colors.accentSoft),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(orbSize * 0.62f)
+                                    .clip(CircleShape)
+                                    .background(colors.accent)
+                            ) {
+                                Icon(
+                                    imageVector = if (phase == CallPhase.SPEAKING) {
+                                        Icons.AutoMirrored.Outlined.VolumeUp
+                                    } else {
+                                        Icons.Outlined.Mic
+                                    },
+                                    contentDescription = "Talk to therapist",
+                                    tint = colors.onAccent,
+                                    modifier = Modifier.align(Alignment.Center).size(22.dp)
+                                )
+                            }
+                        }
                     }
+                    Text(
+                        text = when (phase) {
+                            CallPhase.IDLE -> "Tap the mic to talk"
+                            CallPhase.LISTENING -> "Listening… tap to stop"
+                            CallPhase.THINKING -> "Thinking…"
+                            CallPhase.SPEAKING -> "Speaking… tap to interrupt"
+                        },
+                        color = colors.textSecondary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else {
+                    Text(
+                        text = when (phase) {
+                            CallPhase.IDLE -> "Type below"
+                            CallPhase.LISTENING -> "Listening…"
+                            CallPhase.THINKING -> "Thinking…"
+                            CallPhase.SPEAKING -> "Speaking…"
+                        },
+                        color = colors.textSecondary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
-                Text(
-                    text = when (phase) {
-                        CallPhase.IDLE -> "Tap the mic to talk"
-                        CallPhase.LISTENING -> "Listening..."
-                        CallPhase.THINKING -> "Thinking..."
-                        CallPhase.SPEAKING -> "Speaking..."
-                    },
-                    color = colors.textSecondary,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
 
                 error?.let { message ->
                     Surface(
@@ -370,7 +411,7 @@ fun TherapistCallOverlay(
                 ) {
                     if (turns.isEmpty()) {
                         Text(
-                            text = "Any topic. Pick one or tap the mic.",
+                            text = "Any topic. Pick one, tap the mic, or type.",
                             color = colors.textMuted,
                             fontSize = 12.sp,
                             textAlign = TextAlign.Center,
@@ -436,44 +477,53 @@ fun TherapistCallOverlay(
                     }
                 }
 
-                Row(
+                Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    shape = RoundedCornerShape(16.dp),
+                    color = colors.bgElevated,
+                    border = BorderStroke(1.dp, colors.borderMuted)
                 ) {
-                    VoiceTextField(
-                        value = typedText,
-                        onValueChange = { value ->
-                            typedText = value
-                            if (value.isNotBlank() && phase == CallPhase.LISTENING) {
-                                voice.stop()
-                                phase = CallPhase.IDLE
-                            }
-                        },
-                        placeholder = "Type a message...",
+                    Row(
                         modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp),
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                        onImeAction = {
-                            val message = typedText
-                            typedText = ""
-                            sendUserText(message)
-                        },
-                        onStatus = onToast
-                    )
-                    AccentButton(
-                        text = "Send",
-                        onClick = {
-                            val message = typedText
-                            typedText = ""
-                            sendUserText(message)
-                        },
-                        enabled = typedText.isNotBlank(),
-                        modifier = Modifier.widthIn(min = 72.dp),
-                        minHeight = 48.dp
-                    )
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        VoiceTextField(
+                            value = typedText,
+                            onValueChange = { value ->
+                                typedText = value
+                                if (value.isNotBlank() && phase == CallPhase.LISTENING) {
+                                    voice.stop()
+                                    phase = CallPhase.IDLE
+                                }
+                            },
+                            placeholder = "Type a message...",
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp),
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                            onImeAction = {
+                                val message = typedText
+                                typedText = ""
+                                sendUserText(message)
+                            },
+                            onStatus = onToast
+                        )
+                        AccentButton(
+                            text = "Send",
+                            onClick = {
+                                val message = typedText
+                                typedText = ""
+                                sendUserText(message)
+                            },
+                            enabled = typedText.isNotBlank(),
+                            modifier = Modifier.widthIn(min = 72.dp),
+                            minHeight = 48.dp
+                        )
+                    }
                 }
             }
         }
