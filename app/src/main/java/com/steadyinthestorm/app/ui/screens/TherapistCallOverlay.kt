@@ -1,5 +1,6 @@
 package com.steadyinthestorm.app.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -12,29 +13,20 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import android.view.WindowManager
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.VolumeUp
-import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import com.steadyinthestorm.app.ui.LText as Text
 import androidx.compose.runtime.Composable
@@ -43,24 +35,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalView
-import androidx.core.view.WindowCompat
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.steadyinthestorm.app.ai.AiExecutor
 import com.steadyinthestorm.app.ai.AiMessage
 import com.steadyinthestorm.app.ai.HumanizeText
@@ -210,27 +195,19 @@ fun TherapistCallOverlay(
         }
     }
 
-    val view = LocalView.current
-    SideEffect {
-        (view.parent as? DialogWindowProvider)?.window?.let { window ->
-            WindowCompat.setDecorFitsSystemWindows(window, false)
-            @Suppress("DEPRECATION")
-            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        }
-    }
-
     val keyboardOpen = WindowInsets.ime.asPaddingValues().calculateBottomPadding() > 0.dp
     val orbScale by animateFloatAsState(
         targetValue = when {
             keyboardOpen -> 1.0f
-            phase == CallPhase.LISTENING -> 1.14f
-            phase == CallPhase.SPEAKING -> 1.20f
-            else -> 0.92f
+            phase == CallPhase.LISTENING -> 1.08f
+            phase == CallPhase.SPEAKING -> 1.14f
+            else -> 0.96f
         },
         animationSpec = tween(900),
         label = "callOrb"
     )
-    val orbSize = if (keyboardOpen) 56.dp else 96.dp
+    val idleCall = turns.isEmpty()
+    val orbSize = if (idleCall) 128.dp else 64.dp
 
     fun onOrbTap() {
         when (phase) {
@@ -244,161 +221,159 @@ fun TherapistCallOverlay(
         }
     }
 
-    Dialog(
-        onDismissRequest = {
-            active = false
-            voice.stop()
-            tts.stop()
-            onDismiss()
-        },
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    fun endCall() {
+        active = false
+        voice.stop()
+        tts.stop()
+        onDismiss()
+    }
+
+    BackHandler { endCall() }
+
+    val dotEmoji = therapist?.emoji?.ifBlank { "🧭" } ?: "🧭"
+    val dotName = therapist?.name?.ifBlank { "Steady" } ?: "Steady"
+    val dotMood = when (phase) {
+        CallPhase.IDLE -> DotMood.IDLE
+        CallPhase.LISTENING -> DotMood.LISTENING
+        CallPhase.THINKING -> DotMood.THINKING
+        CallPhase.SPEAKING -> DotMood.SPEAKING
+    }
+    val statusLine = when (phase) {
+        CallPhase.IDLE -> if (idleCall) "Tap to talk, or pick a topic below" else "Tap to talk"
+        CallPhase.LISTENING -> "Listening… tap to stop"
+        CallPhase.THINKING -> "Thinking…"
+        CallPhase.SPEAKING -> "Speaking… tap to interrupt"
+    }
+
+    // Full-screen overlay in the app window (not a Dialog): status bar, gesture
+    // bar and keyboard insets then behave exactly like the rest of the app.
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.bgPrimary)
+            .statusBarsPadding()
+            .navigationBarsPadding()
     ) {
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(colors.bgPrimary)
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 14.dp, vertical = 8.dp)
+                .widthIn(max = 560.dp)
+                .align(Alignment.TopCenter)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 520.dp)
-                    .align(Alignment.Center),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        modifier = Modifier
-                            .clickable {
-                                autoListen = !autoListen
-                                if (!autoListen && phase == CallPhase.LISTENING) {
-                                    voice.stop()
-                                    phase = CallPhase.IDLE
-                                }
-                            },
-                        shape = RoundedCornerShape(50),
-                        color = if (autoListen) colors.accentSoft else colors.bgSubtle,
-                        border = BorderStroke(1.dp, if (autoListen) colors.accent else colors.borderMuted)
-                    ) {
-                        Text(
-                            text = if (autoListen) "Hands-free" else "Manual",
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            color = if (autoListen) colors.accent else colors.textMuted,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        text = "SPEAK TO THERAPIST",
-                        color = colors.accent,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.2.sp
-                    )
-                    Spacer(Modifier.weight(1f))
-                    Surface(
-                        modifier = Modifier
-                            .clickable {
-                                active = false
+                Surface(
+                    modifier = Modifier
+                        .clickable {
+                            autoListen = !autoListen
+                            if (!autoListen && phase == CallPhase.LISTENING) {
                                 voice.stop()
-                                tts.stop()
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                onDismiss()
-                            },
-                        shape = CircleShape,
-                        color = colors.bgSubtle,
-                        contentColor = colors.accent,
-                        border = BorderStroke(1.dp, colors.borderMuted)
-                    ) {
-                        Text(
-                            text = "End",
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                            color = colors.accent,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                                phase = CallPhase.IDLE
+                            }
+                        },
+                    shape = RoundedCornerShape(50),
+                    color = if (autoListen) colors.accentSoft else colors.bgSubtle,
+                    border = BorderStroke(1.dp, if (autoListen) colors.accent else colors.borderMuted)
+                ) {
+                    Text(
+                        text = if (autoListen) "Hands-free" else "Manual",
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        color = if (autoListen) colors.accent else colors.textMuted,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = "SPEAK TO THERAPIST",
+                    color = colors.accent,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.2.sp
+                )
+                Spacer(Modifier.weight(1f))
+                Surface(
+                    modifier = Modifier
+                        .clickable {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            endCall()
+                        },
+                    shape = RoundedCornerShape(50),
+                    color = colors.bgSubtle,
+                    contentColor = colors.accent,
+                    border = BorderStroke(1.dp, colors.borderMuted)
+                ) {
+                    Text(
+                        text = "End",
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                        color = colors.accent,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
 
+            if (idleCall) {
                 if (!keyboardOpen) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 6.dp),
+                            .weight(1f)
+                            .fillMaxWidth(),
                         contentAlignment = Alignment.Center
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(orbSize)
-                                .graphicsLayer(scaleX = orbScale, scaleY = orbScale)
-                                .juicyPress(onClick = { onOrbTap() })
-                        ) {
-                            SteadyDot(
-                                emoji = therapist?.emoji?.ifBlank { "🧭" } ?: "🧭",
-                                name = therapist?.name ?: "Steady",
-                                mood = when (phase) {
-                                    CallPhase.IDLE -> DotMood.IDLE
-                                    CallPhase.LISTENING -> DotMood.LISTENING
-                                    CallPhase.THINKING -> DotMood.THINKING
-                                    CallPhase.SPEAKING -> DotMood.SPEAKING
-                                },
-                                size = orbSize,
-                                showName = true,
-                                onClick = null
-                            )
-                        }
+                        SteadyDot(
+                            emoji = dotEmoji,
+                            name = dotName,
+                            mood = dotMood,
+                            size = orbSize,
+                            modifier = Modifier.graphicsLayer(scaleX = orbScale, scaleY = orbScale),
+                            onClick = { onOrbTap() }
+                        )
                     }
-                    Text(
-                        text = when (phase) {
-                            CallPhase.IDLE -> "Tap the mic to talk"
-                            CallPhase.LISTENING -> "Listening… tap to stop"
-                            CallPhase.THINKING -> "Thinking…"
-                            CallPhase.SPEAKING -> "Speaking… tap to interrupt"
-                        },
-                        color = colors.textSecondary,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
                 } else {
-                    Text(
-                        text = when (phase) {
-                            CallPhase.IDLE -> "Type below"
-                            CallPhase.LISTENING -> "Listening…"
-                            CallPhase.THINKING -> "Thinking…"
-                            CallPhase.SPEAKING -> "Speaking…"
-                        },
-                        color = colors.textSecondary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    Spacer(Modifier.height(2.dp))
                 }
-
-                error?.let { message ->
-                    Surface(
+                Text(
+                    text = statusLine,
+                    color = colors.textSecondary,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            } else {
+                if (!keyboardOpen) {
+                    Box(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(8.dp),
-                        color = colors.bgSubtle,
-                        border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.4f))
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = message,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                            color = colors.textPrimary,
-                            fontSize = 12.sp,
-                            lineHeight = 16.sp
+                        SteadyDot(
+                            emoji = dotEmoji,
+                            name = dotName,
+                            mood = dotMood,
+                            size = orbSize,
+                            showName = false,
+                            modifier = Modifier.graphicsLayer(scaleX = orbScale, scaleY = orbScale),
+                            onClick = { onOrbTap() }
                         )
                     }
                 }
-
+                Text(
+                    text = statusLine,
+                    color = colors.textSecondary,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -406,122 +381,141 @@ fun TherapistCallOverlay(
                         .verticalScroll(scrollState),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    if (turns.isEmpty()) {
-                        Text(
-                            text = "Any topic. Pick one, tap the mic, or type.",
-                            color = colors.textMuted,
-                            fontSize = 12.sp,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        callStarters.chunked(2).forEach { row ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                row.forEach { starter ->
-                                    Surface(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .juicyPress { sendUserText(starter) },
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = colors.bgSubtle,
-                                        border = BorderStroke(1.dp, colors.borderMuted)
-                                    ) {
-                                        Text(
-                                            text = starter,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
-                                            color = colors.textPrimary,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Medium
-                                        )
-                                    }
-                                }
-                            }
+                    turns.forEach { turn ->
+                        val isUser = turn.role == "user"
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth(0.92f)
+                                .align(if (isUser) Alignment.End else Alignment.Start),
+                            shape = RoundedCornerShape(
+                                topStart = if (isUser) 16.dp else 6.dp,
+                                topEnd = 16.dp,
+                                bottomStart = 16.dp,
+                                bottomEnd = 16.dp
+                            ),
+                            color = if (isUser) colors.accentSoft else colors.bgElevated,
+                            border = BorderStroke(1.dp, colors.borderMuted)
+                        ) {
+                            Text(
+                                text = turn.text,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                color = colors.textPrimary,
+                                fontSize = 13.sp,
+                                lineHeight = 18.sp
+                            )
                         }
-                    } else {
-                        turns.forEach { turn ->
-                            val isUser = turn.role == "user"
+                    }
+                    Text(
+                        text = "Copy transcript",
+                        modifier = Modifier
+                            .align(Alignment.CenterHorizontally)
+                            .clickable {
+                                val text = turns.joinToString("\n\n") { "${it.role}: ${it.text}" }
+                                if (copyToClipboard(context, text)) onToast("Transcript copied")
+                            }
+                            .padding(vertical = 4.dp),
+                        color = colors.textMuted,
+                        fontSize = 11.sp
+                    )
+                }
+            }
+
+            error?.let { message ->
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                    color = colors.bgSubtle,
+                    border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.4f))
+                ) {
+                    Text(
+                        text = message,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        color = colors.textPrimary,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp
+                    )
+                }
+            }
+
+            if (idleCall) {
+                callStarters.chunked(2).forEach { row ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        row.forEach { starter ->
                             Surface(
                                 modifier = Modifier
-                                    .fillMaxWidth(0.92f)
-                                    .align(if (isUser) Alignment.End else Alignment.Start),
-                                shape = RoundedCornerShape(12.dp),
-                                color = if (isUser) colors.accentSoft else colors.bgElevated,
+                                    .weight(1f)
+                                    .heightIn(min = 46.dp)
+                                    .juicyPress { sendUserText(starter) },
+                                shape = RoundedCornerShape(14.dp),
+                                color = colors.bgSubtle,
                                 border = BorderStroke(1.dp, colors.borderMuted)
                             ) {
                                 Text(
-                                    text = turn.text,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    text = starter,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
                                     color = colors.textPrimary,
                                     fontSize = 13.sp,
-                                    lineHeight = 18.sp
+                                    fontWeight = FontWeight.Medium
                                 )
                             }
                         }
-                        Text(
-                            text = "Copy transcript",
-                            modifier = Modifier
-                                .align(Alignment.CenterHorizontally)
-                                .clickable {
-                                    val text = turns.joinToString("\n\n") { "${it.role}: ${it.text}" }
-                                    if (copyToClipboard(context, text)) onToast("Transcript copied")
-                                }
-                                .padding(vertical = 4.dp),
-                            color = colors.textMuted,
-                            fontSize = 11.sp
-                        )
                     }
                 }
+                if (keyboardOpen) {
+                    Spacer(Modifier.weight(1f))
+                }
+            }
 
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(50),
-                    color = colors.bgElevated,
-                    border = BorderStroke(1.dp, colors.borderMuted)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(50),
+                color = colors.bgElevated,
+                border = BorderStroke(1.dp, colors.borderMuted)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 6.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Row(
+                    VoiceTextField(
+                        value = typedText,
+                        onValueChange = { value ->
+                            typedText = value
+                            if (value.isNotBlank() && phase == CallPhase.LISTENING) {
+                                voice.stop()
+                                phase = CallPhase.IDLE
+                            }
+                        },
+                        placeholder = "Type a message...",
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 6.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        VoiceTextField(
-                            value = typedText,
-                            onValueChange = { value ->
-                                typedText = value
-                                if (value.isNotBlank() && phase == CallPhase.LISTENING) {
-                                    voice.stop()
-                                    phase = CallPhase.IDLE
-                                }
-                            },
-                            placeholder = "Type a message...",
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp),
-                            singleLine = true,
-                            pill = true,
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                            onImeAction = {
-                                val message = typedText
-                                typedText = ""
-                                sendUserText(message)
-                            },
-                            onStatus = onToast
-                        )
-                        AccentButton(
-                            text = "Send",
-                            onClick = {
-                                val message = typedText
-                                typedText = ""
-                                sendUserText(message)
-                            },
-                            enabled = typedText.isNotBlank(),
-                            modifier = Modifier.widthIn(min = 72.dp),
-                            minHeight = 46.dp
-                        )
-                    }
+                            .weight(1f)
+                            .heightIn(min = 48.dp),
+                        singleLine = true,
+                        pill = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        onImeAction = {
+                            val message = typedText
+                            typedText = ""
+                            sendUserText(message)
+                        },
+                        onStatus = onToast
+                    )
+                    AccentButton(
+                        text = "Send",
+                        onClick = {
+                            val message = typedText
+                            typedText = ""
+                            sendUserText(message)
+                        },
+                        enabled = typedText.isNotBlank(),
+                        modifier = Modifier.widthIn(min = 72.dp),
+                        minHeight = 46.dp
+                    )
                 }
             }
         }

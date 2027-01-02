@@ -19,8 +19,8 @@ android {
         applicationId = "com.steadyinthestorm.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 26
-        versionName = "2.24.0"
+        versionCode = 27
+        versionName = "2.25.0"
     }
 
     signingConfigs {

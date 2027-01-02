@@ -210,15 +210,15 @@ fun SteadyDot(
             Text(
                 text = emoji.ifBlank { "🧭" },
                 translate = false,
-                fontSize = (size.value * 0.30f).sp,
+                fontSize = (size.value * 0.28f).sp,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .offset(y = size * 0.16f)
+                    .offset(y = size * 0.10f)
             )
         }
 
         if (showName) {
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(size * 0.14f))
             Surface(
                 shape = RoundedCornerShape(50),
                 color = colors.bgElevated,

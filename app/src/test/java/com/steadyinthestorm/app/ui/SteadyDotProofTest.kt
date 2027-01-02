@@ -40,10 +40,12 @@ class SteadyDotProofTest {
         assertTrue(call.contains("SteadyDot("))
         assertTrue(call.contains("DotMood.LISTENING"))
         assertTrue(call.contains("DotMood.SPEAKING"))
-        assertTrue(call.contains("juicyPress(onClick"))
+        assertTrue(call.contains("onClick = { onOrbTap() }"))
         assertTrue(call.contains("onOrbTap"))
         assertTrue(call.contains("VoiceTextField("))
         assertTrue(call.contains("Type a message..."))
-        assertTrue(call.contains("WindowInsets.safeDrawing"))
+        assertTrue(call.contains("statusBarsPadding()"))
+        assertTrue(call.contains("navigationBarsPadding()"))
+        assertTrue(call.contains("BackHandler"))
     }
 }
