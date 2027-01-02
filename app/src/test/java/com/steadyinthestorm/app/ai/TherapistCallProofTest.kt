@@ -49,7 +49,7 @@ class TherapistCallProofTest {
             includeGenerativeUi = false
         )
         assertTrue(prompt.contains("live voice call"))
-        assertTrue(prompt.contains("never headings, bullets, Markdown"))
+        assertTrue(prompt.lowercase().contains("never headings, bullets, markdown"))
         assertTrue(!prompt.contains("steady.v1"))
         assertTrue(prompt.contains("Saved context"))
     }
