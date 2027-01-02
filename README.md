@@ -35,7 +35,7 @@ Updating from 2.2.0 or newer keeps your settings, AI providers and keys, chats, 
 - Version: 2.19.0 (version code 21)
 - Release APK: `dist/SteadyInTheStorm-v2.19.0.apk`
 - SHA-256 of `SteadyInTheStorm-v2.19.0.apk`:
-  `PENDING_HASH`
+  `PENDING_REBUILD`
 
 ## Build
 
