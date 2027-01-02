@@ -61,12 +61,17 @@ jobs:
           jq -r '.name // ""' release.json > release-title.txt
           jq -r '.body // ""' release.json > release-body.txt
           PRERELEASE=$(jq -r '.isPrerelease' release.json)
+          SOURCE_LATEST=$(GH_TOKEN="$SOURCE_TOKEN" gh api "repos/$SOURCE_REPO/releases/latest" --jq .tag_name)
+          LATEST_ARG="--latest=false"
+          if [ "$TAG" = "$SOURCE_LATEST" ]; then
+            LATEST_ARG="--latest=true"
+          fi
           mkdir -p release-assets
           GH_TOKEN="$SOURCE_TOKEN" gh release download "$TAG" --repo "$SOURCE_REPO" --dir release-assets --clobber --pattern '*' || true
           if GH_TOKEN="$MIRROR_TOKEN" gh release view "$TAG" --repo "$MIRROR_REPO" >/dev/null 2>&1; then
-            GH_TOKEN="$MIRROR_TOKEN" gh release edit "$TAG" --repo "$MIRROR_REPO" --title "$(cat release-title.txt)" --notes-file release-body.txt
+            GH_TOKEN="$MIRROR_TOKEN" gh release edit "$TAG" --repo "$MIRROR_REPO" --title "$(cat release-title.txt)" --notes-file release-body.txt "$LATEST_ARG"
           else
-            create_args=(--title "$(cat release-title.txt)" --notes-file release-body.txt --verify-tag)
+            create_args=(--title "$(cat release-title.txt)" --notes-file release-body.txt --verify-tag "$LATEST_ARG")
             if [ "$PRERELEASE" = "true" ]; then
               create_args+=(--prerelease)
             fi
