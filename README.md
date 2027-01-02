@@ -13,6 +13,7 @@ A native Android app for conflict coaching. It helps a person stay steady and mo
 - **Therapist personas and Roundtable.** Five built-in therapists (Steady, Marcus, Mira, Noor, Elias) each carry their own role, description and persona prompt. Edit them or add your own. Every therapist shares a human-voice prompt layer distilled from public humanization skills, so replies sound like a grounded person rather than a manual. Turn on Roundtable to hear two or more therapists answer the same situation one after another, then read a single chair summary that pulls the panel into one plan.
 - **Self-building toolbox.** A growing library of ready-to-send replies, practical suggestions and if-then plans for likely upcoming situations. Add items by hand, tap Grow with AI for a batch, or let the app quietly add one useful item after a cloud chat when Auto Toolbox is on.
 - **Simple, low-friction flows.** One clear action per screen, larger tap targets, and optional details tucked away until you ask for them.
+- **Voice input.** Tap the mic in chat, Quick SOS, Reply Lab, Debrief, Memory or the evening check. Uses Android speech recognition for the app language, with offline recognition preferred.
 - **Backup and restore.** Export everything (chats, messages, memories, saved guidance, therapists, toolbox, daily loop progress and settings) to a single JSON file on the phone, or push and pull it through a private GitHub or GitLab repository with a personal access token. Import previews the contents and offers merge or replace. Provider API keys are excluded unless you opt in, and remote tokens never leave the phone.
 
 ## Install
@@ -22,10 +23,10 @@ Download the latest APK from the Releases page and open it on an Android 8.0 (AP
 Updating from 2.2.0 or newer keeps your settings, AI providers and keys, chats, memories, therapists and toolbox. Android blocks an in-place update from 2.1.0 because the signing key changed; see `docs/UPGRADES.md` for what that means and how to back up first.
 
 - Package: `com.steadyinthestorm.app`
-- Version: 2.9.0 (version code 11)
-- Release APK: `dist/SteadyInTheStorm-v2.9.0.apk`
-- SHA-256 of `SteadyInTheStorm-v2.9.0.apk`:
-  `5f61781f8c998e45a0d7315fd254531802cf5c8b5f6f1ad9207391e35262851c`
+- Version: 2.10.0 (version code 12)
+- Release APK: `dist/SteadyInTheStorm-v2.10.0.apk`
+- SHA-256 of `SteadyInTheStorm-v2.10.0.apk`:
+  `a72a3a6bdbe53ced52547de4802b7129363141a04dba97fa9de356aeecda8e90`
 
 ## Build
 
@@ -63,6 +64,7 @@ Release signing reads `signing/keystore.properties` (not included in this reposi
 - The app sends data to an AI provider only when you turn on AI mode and add a provider.
 - On-device AI mode sends nothing.
 - Backup files stay wherever you save them. Remote backup tokens are stored only in the app's private preferences on this phone and are never written into the backup JSON.
+- Voice input uses Android's system speech recognizer with offline recognition preferred. Audio is handled by the system service, and only the transcribed text is placed in the text box. If the offline language pack is missing, Android may use its online speech service.
 
 ## Status
 

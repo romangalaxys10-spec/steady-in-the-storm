@@ -3623,6 +3623,15 @@ private val ruExtra: Map<String, String> = mapOf(
     "Show details" to "Показать подробности",
     "Hide details" to "Скрыть подробности",
     "Change coach" to "Сменить коуча",
+    "Voice input" to "Голосовой ввод",
+    "Stop listening" to "Остановить запись",
+    "Microphone permission is needed for voice input." to "Для голосового ввода нужно разрешение на микрофон.",
+    "Voice input is not available on this phone." to "Голосовой ввод недоступен на этом телефоне.",
+    "Did not catch that. Tap the mic and try again." to "Не расслышал. Нажмите на микрофон и попробуйте снова.",
+    "Voice input is busy. Try again in a moment." to "Голосовой ввод занят. Попробуйте чуть позже.",
+    "Voice input could not reach the speech service. Check your connection." to "Не удалось связаться со службой распознавания. Проверьте интернет.",
+    "Voice input did not work. You can type instead." to "Голосовой ввод не сработал. Можно ввести текст вручную.",
+    "Could not start voice input." to "Не удалось запустить голосовой ввод.",
 )
 
 private val heExtra: Map<String, String> = mapOf(
@@ -3816,6 +3825,15 @@ private val heExtra: Map<String, String> = mapOf(
     "Show details" to "הצג פרטים",
     "Hide details" to "הסתר פרטים",
     "Change coach" to "החלף מאמן",
+    "Voice input" to "קלט קולי",
+    "Stop listening" to "עצור האזנה",
+    "Microphone permission is needed for voice input." to "נדרשת הרשאת מיקרופון לקלט קולי.",
+    "Voice input is not available on this phone." to "קלט קולי אינו זמין במכשיר הזה.",
+    "Did not catch that. Tap the mic and try again." to "לא שמעתי טוב. הקש על המיקרופון ונסה שוב.",
+    "Voice input is busy. Try again in a moment." to "הקלט הקולי עסוק. נסה עוד רגע.",
+    "Voice input could not reach the speech service. Check your connection." to "לא ניתן להתחבר לשירות הזיהוי. בדוק את החיבור.",
+    "Voice input did not work. You can type instead." to "הקלט הקולי לא עבד. אפשר להקליד במקום.",
+    "Could not start voice input." to "לא ניתן להתחיל קלט קולי.",
 )
 
 private val arExtra: Map<String, String> = mapOf(
@@ -4009,6 +4027,15 @@ private val arExtra: Map<String, String> = mapOf(
     "Show details" to "إظهار التفاصيل",
     "Hide details" to "إخفاء التفاصيل",
     "Change coach" to "تغيير المدرب",
+    "Voice input" to "إدخال صوتي",
+    "Stop listening" to "إيقاف الاستماع",
+    "Microphone permission is needed for voice input." to "يلزم إذن الميكروفون للإدخال الصوتي.",
+    "Voice input is not available on this phone." to "الإدخال الصوتي غير متاح على هذا الهاتف.",
+    "Did not catch that. Tap the mic and try again." to "لم أسمع جيداً. اضغط على الميكروفون وحاول مجدداً.",
+    "Voice input is busy. Try again in a moment." to "الإدخال الصوتي مشغول. حاول بعد لحظة.",
+    "Voice input could not reach the speech service. Check your connection." to "تعذّر الوصول لخدمة التعرف على الصوت. تحقق من الاتصال.",
+    "Voice input did not work. You can type instead." to "لم يعمل الإدخال الصوتي. يمكنك الكتابة بدلاً من ذلك.",
+    "Could not start voice input." to "تعذّر بدء الإدخال الصوتي.",
 )
 
 private val ukExtra: Map<String, String> = mapOf(
@@ -4202,6 +4229,15 @@ private val ukExtra: Map<String, String> = mapOf(
     "Show details" to "Показати деталі",
     "Hide details" to "Сховати деталі",
     "Change coach" to "Змінити коуча",
+    "Voice input" to "Голосове введення",
+    "Stop listening" to "Зупинити запис",
+    "Microphone permission is needed for voice input." to "Для голосового введення потрібен дозвіл на мікрофон.",
+    "Voice input is not available on this phone." to "Голосове введення недоступне на цьому телефоні.",
+    "Did not catch that. Tap the mic and try again." to "Не розчув. Торкніться мікрофона і спробуйте ще раз.",
+    "Voice input is busy. Try again in a moment." to "Голосове введення зайняте. Спробуйте трохи пізніше.",
+    "Voice input could not reach the speech service. Check your connection." to "Не вдалося зв\'язатися зі службою розпізнавання. Перевірте з\'єднання.",
+    "Voice input did not work. You can type instead." to "Голосове введення не спрацювало. Можна ввести текст вручну.",
+    "Could not start voice input." to "Не вдалося запустити голосове введення.",
 )
 
 private val kaExtra: Map<String, String> = mapOf(
@@ -4395,6 +4431,15 @@ private val kaExtra: Map<String, String> = mapOf(
     "Show details" to "დეტალების ჩვენება",
     "Hide details" to "დეტალების დამალვა",
     "Change coach" to "მწვრთნელის შეცვლა",
+    "Voice input" to "ხმოვანი შეყვანა",
+    "Stop listening" to "მოსმენის შეჩერება",
+    "Microphone permission is needed for voice input." to "ხმოვანი შეყვანისთვის საჭიროა მიკროფონის ნებართვა.",
+    "Voice input is not available on this phone." to "ხმოვანი შეყვანა ამ ტელეფონზე ხელმისაწვდომი არ არის.",
+    "Did not catch that. Tap the mic and try again." to "ვერ მოვისმინე. შეეხეთ მიკროფონს და სცადეთ ისევ.",
+    "Voice input is busy. Try again in a moment." to "ხმოვანი შეყვანა დაკავებულია. ცოტა მოგვიანებით სცადეთ.",
+    "Voice input could not reach the speech service. Check your connection." to "მეტყველების ამოცნობის სერვისთან ვერ დავუკავშირდი. შეამოწმეთ კავშირი.",
+    "Voice input did not work. You can type instead." to "ხმოვანმა შეყვანამ არ იმუშავა. შეგიძლიათ ტექსტი აკრიფოთ.",
+    "Could not start voice input." to "ხმოვანი შეყვანის დაწყება ვერ მოხერხდა.",
 )
 
 internal val translationsByLanguage: Map<String, Map<String, String>> = mapOf(

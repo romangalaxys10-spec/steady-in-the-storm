@@ -46,6 +46,7 @@ import com.steadyinthestorm.app.ui.SecondaryButton
 import com.steadyinthestorm.app.ui.SectionLabel
 import com.steadyinthestorm.app.ui.SteadyCard
 import com.steadyinthestorm.app.ui.SteadyTextField
+import com.steadyinthestorm.app.ui.VoiceTextField
 
 @Composable
 fun MemoryScreen(
@@ -116,14 +117,15 @@ fun MemoryScreen(
             SteadyCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(20.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     EditorialTitle("Add a memory", size = 19.sp, lineHeight = 25.sp)
-                    SteadyTextField(
+                    VoiceTextField(
                         value = content,
                         onValueChange = { content = it },
                         placeholder = "A trigger, boundary, or pattern you want to keep...",
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = false,
                         minLines = 2,
-                        maxLines = 5
+                        maxLines = 5,
+                        onStatus = onToast
                     )
                     AccentButton(
                         text = "Save memory",

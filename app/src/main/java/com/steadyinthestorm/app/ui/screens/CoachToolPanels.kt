@@ -59,6 +59,7 @@ import com.steadyinthestorm.app.ui.SecondaryButton
 import com.steadyinthestorm.app.ui.SectionLabel
 import com.steadyinthestorm.app.ui.SteadyCard
 import com.steadyinthestorm.app.ui.SteadyTextField
+import com.steadyinthestorm.app.ui.VoiceTextField
 import com.steadyinthestorm.app.ui.copyToClipboard
 import kotlinx.coroutines.launch
 
@@ -146,14 +147,15 @@ internal fun QuickSosPanel(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     CoachFieldLabel("What is happening right now?")
-                    SteadyTextField(
+                    VoiceTextField(
                         value = situation,
                         onValueChange = { situation = it },
                         placeholder = "Example: They just called me selfish and walked out.",
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = false,
                         minLines = 3,
-                        maxLines = 6
+                        maxLines = 6,
+                        onStatus = onToast
                     )
                 }
                 if (showDetails) {
@@ -314,14 +316,15 @@ internal fun ReplyLabPanel(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     CoachFieldLabel("Their message")
-                    SteadyTextField(
+                    VoiceTextField(
                         value = message,
                         onValueChange = { message = it },
                         placeholder = "Paste the exact message you received",
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = false,
                         minLines = 3,
-                        maxLines = 7
+                        maxLines = 7,
+                        onStatus = onToast
                     )
                 }
                 if (showDetails) {
@@ -495,14 +498,15 @@ internal fun DebriefPanel(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     CoachFieldLabel("What happened?")
-                    SteadyTextField(
+                    VoiceTextField(
                         value = what,
                         onValueChange = { what = it },
                         placeholder = "Just the facts. Example: I came home late, they said I never care.",
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = false,
                         minLines = 3,
-                        maxLines = 7
+                        maxLines = 7,
+                        onStatus = onToast
                     )
                 }
                 if (showDetails) {

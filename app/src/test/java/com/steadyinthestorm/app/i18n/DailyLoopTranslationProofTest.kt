@@ -38,7 +38,10 @@ class DailyLoopTranslationProofTest {
         "Delete this provider? Tap to confirm",
         "Save or load a file",
         "Privacy & data",
-        "Change coach"
+        "Change coach",
+        "Voice input",
+        "Stop listening",
+        "Microphone permission is needed for voice input."
     )
 
     @Test

@@ -71,7 +71,7 @@ import com.steadyinthestorm.app.ui.LocalSteadyColors
 import com.steadyinthestorm.app.ui.SecondaryButton
 import com.steadyinthestorm.app.ui.SectionLabel
 import com.steadyinthestorm.app.ui.SteadyCard
-import com.steadyinthestorm.app.ui.SteadyTextField
+import com.steadyinthestorm.app.ui.VoiceTextField
 import com.steadyinthestorm.app.ui.copyToClipboard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -579,7 +579,7 @@ internal fun ChatPanel(
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                SteadyTextField(
+                VoiceTextField(
                     value = input,
                     onValueChange = { input = it },
                     placeholder = "What happened?",
@@ -589,7 +589,8 @@ internal fun ChatPanel(
                     singleLine = false,
                     minLines = 1,
                     maxLines = 3,
-                    textStyle = MaterialTheme.typography.bodyLarge
+                    textStyle = MaterialTheme.typography.bodyLarge,
+                    onStatus = onToast
                 )
                 AccentButton(
                     text = if (effectiveRoundtable) "Ask panel" else "Send",

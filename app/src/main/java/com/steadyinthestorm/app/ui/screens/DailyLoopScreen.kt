@@ -66,6 +66,7 @@ import com.steadyinthestorm.app.ui.SecondaryButton
 import com.steadyinthestorm.app.ui.SectionLabel
 import com.steadyinthestorm.app.ui.SteadyCard
 import com.steadyinthestorm.app.ui.SteadyTextField
+import com.steadyinthestorm.app.ui.VoiceTextField
 import com.steadyinthestorm.app.ui.copyToClipboard
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -787,14 +788,15 @@ private fun EveningStepCard(
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold
                 )
-                SteadyTextField(
+                VoiceTextField(
                     value = note,
                     onValueChange = onNoteChange,
                     placeholder = "Just a few words, no self-blame...",
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = false,
                     minLines = 1,
-                    maxLines = 3
+                    maxLines = 3,
+                    onStatus = onToast
                 )
             }
 
