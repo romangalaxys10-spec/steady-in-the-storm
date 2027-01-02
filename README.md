@@ -9,7 +9,7 @@ A native Android app for conflict coaching. It helps a person stay steady and mo
 - **Optional AI coaching.** Add any OpenAI-compatible provider (OpenAI, Anthropic, Gemini, Ollama and others). The provider editor includes a searchable catalog of nearly 400 presets drawn from ZCode and OpenCode models.dev, covering OpenAI-compatible, Anthropic and Gemini endpoints. The app fetches the model list automatically, and you can type a model ID by hand.
 - **On-device small LLM.** Runs small models on the phone (SmolLM 135M, Qwen2.5 0.5B, TinyLlama 1.1B, Qwen2.5 1.5B, or a custom `.task` / `.litertlm` file). In this mode nothing is sent to the network.
 - **Six languages.** English, Russian, Hebrew, Arabic, Ukrainian and Georgian, with right-to-left layout for Hebrew and Arabic.
-- **Tools.** Tone Gate, One-Shot Fix, 24-Hour Freeze, Reply Lab, Steady Coach, SOS phrasebook, daily morning and evening loop.
+- **Tools.** Tone Gate, One-Shot Fix, 24-Hour Freeze, Reply Lab, Steady Coach, SOS phrasebook, and a simple 2-minute daily loop that shows one step at a time with one tap to save.
 - **Therapist personas and Roundtable.** Five built-in therapists (Steady, Marcus, Mira, Noor, Elias) each carry their own role, description and persona prompt. Edit them or add your own. Every therapist shares a human-voice prompt layer distilled from public humanization skills, so replies sound like a grounded person rather than a manual. Turn on Roundtable to hear two or more therapists answer the same situation one after another, then read a single chair summary that pulls the panel into one plan.
 - **Self-building toolbox.** A growing library of ready-to-send replies, practical suggestions and if-then plans for likely upcoming situations. Add items by hand, tap Grow with AI for a batch, or let the app quietly add one useful item after a cloud chat when Auto Toolbox is on.
 - **Backup and restore.** Export everything (chats, messages, memories, saved guidance, therapists, toolbox, daily loop progress and settings) to a single JSON file on the phone, or push and pull it through a private GitHub or GitLab repository with a personal access token. Import previews the contents and offers merge or replace. Provider API keys are excluded unless you opt in, and remote tokens never leave the phone.
@@ -21,10 +21,10 @@ Download the latest APK from the Releases page and open it on an Android 8.0 (AP
 Updating from 2.2.0 or newer keeps your settings, AI providers and keys, chats, memories, therapists and toolbox. Android blocks an in-place update from 2.1.0 because the signing key changed; see `docs/UPGRADES.md` for what that means and how to back up first.
 
 - Package: `com.steadyinthestorm.app`
-- Version: 2.6.0 (version code 8)
-- Release APK: `dist/SteadyInTheStorm-v2.6.0.apk`
-- SHA-256 of `SteadyInTheStorm-v2.6.0.apk`:
-  `caa57b869d147b0ad8dde37dd9aaf4a54007abce251c922f23f30884a8724ce8`
+- Version: 2.7.0 (version code 9)
+- Release APK: `dist/SteadyInTheStorm-v2.7.0.apk`
+- SHA-256 of `SteadyInTheStorm-v2.7.0.apk`:
+  `38b5e4698136cb23f4e9bc64b5fc7502d08ee69b1a94ba5189e16f8dd9651946`
 
 ## Build
 

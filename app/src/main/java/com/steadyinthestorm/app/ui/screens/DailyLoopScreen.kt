@@ -2,6 +2,7 @@ package com.steadyinthestorm.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,16 +15,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import com.steadyinthestorm.app.ui.LText as Text
 import androidx.compose.runtime.Composable
@@ -31,9 +28,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -69,7 +69,6 @@ import com.steadyinthestorm.app.ui.SteadyTextField
 import com.steadyinthestorm.app.ui.copyToClipboard
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlinx.coroutines.launch
 
 @Composable
@@ -105,7 +104,19 @@ fun DailyLoopScreen(
     var freeze by remember(today, todayAudit) { mutableStateOf(todayAudit?.freeze ?: false) }
     var jade by remember(today, todayAudit) { mutableStateOf(todayAudit?.jade ?: false) }
     var note by remember(today, todayAudit) { mutableStateOf(todayAudit?.note ?: "") }
+
+    var activeStep by rememberSaveable(today) {
+        mutableStateOf(if (todayMorning == null) 0 else 1)
+    }
+    var showWhy by remember { mutableStateOf(false) }
+    var showMorningAi by remember { mutableStateOf(false) }
+    var showEveningAi by remember { mutableStateOf(false) }
+    var showLog by remember { mutableStateOf(false) }
     var showClearDialog by remember { mutableStateOf(false) }
+
+    val morningDone = todayMorning != null
+    val eveningDone = todayAudit != null
+    val doneCount = (if (morningDone) 1 else 0) + (if (eveningDone) 1 else 0)
 
     Box(
         modifier = modifier
@@ -117,37 +128,49 @@ fun DailyLoopScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 1080.dp)
-                .padding(horizontal = 16.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            DailyHeader(today)
+            LoopHeader(
+                today = today,
+                doneCount = doneCount,
+                morningDone = morningDone,
+                eveningDone = eveningDone,
+                activeStep = activeStep,
+                onStepChange = { activeStep = it },
+                showWhy = showWhy,
+                onWhyChange = { showWhy = it }
+            )
 
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 if (maxWidth >= 760.dp) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
                         verticalAlignment = Alignment.Top
                     ) {
-                        MorningCard(
+                        MorningStepCard(
                             modifier = Modifier.weight(1f),
                             friction = friction,
                             onFrictionChange = { friction = it },
                             anchor = anchor,
                             onAnchorChange = { anchor = it },
-                            saved = todayMorning != null,
+                            saved = morningDone,
                             today = today,
                             ai = ai,
                             db = db,
+                            showAi = showMorningAi,
+                            onShowAiChange = { showMorningAi = it },
                             onMemoriesChanged = onMemoriesChanged,
                             onToast = onToast,
                             onOpenAiSetup = onOpenAiSetup,
                             onComplete = {
                                 onSaveMorning(friction, anchor)
-                                onToast("Morning rehearsal logged")
-                            }
+                                onToast("Morning done")
+                            },
+                            onNext = { activeStep = 1 }
                         )
-                        EveningCard(
+                        EveningStepCard(
                             modifier = Modifier.weight(1f),
                             tone = tone,
                             onToneChange = { tone = it },
@@ -159,74 +182,91 @@ fun DailyLoopScreen(
                             onJadeChange = { jade = it },
                             note = note,
                             onNoteChange = { note = it },
+                            saved = eveningDone,
                             today = today,
                             ai = ai,
                             morning = todayMorning,
                             db = db,
+                            showAi = showEveningAi,
+                            onShowAiChange = { showEveningAi = it },
                             onMemoriesChanged = onMemoriesChanged,
                             onToast = onToast,
                             onOpenAiSetup = onOpenAiSetup,
                             onSave = {
                                 onSaveAudit(tone, oneshot, freeze, jade, note.trim())
-                                onToast("Today's audit saved")
+                                onToast("Evening done")
                             }
                         )
                     }
+                } else if (activeStep == 0) {
+                    MorningStepCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        friction = friction,
+                        onFrictionChange = { friction = it },
+                        anchor = anchor,
+                        onAnchorChange = { anchor = it },
+                        saved = morningDone,
+                        today = today,
+                        ai = ai,
+                        db = db,
+                        showAi = showMorningAi,
+                        onShowAiChange = { showMorningAi = it },
+                        onMemoriesChanged = onMemoriesChanged,
+                        onToast = onToast,
+                        onOpenAiSetup = onOpenAiSetup,
+                        onComplete = {
+                            onSaveMorning(friction, anchor)
+                            activeStep = 1
+                            onToast("Morning done. Next: evening check")
+                        },
+                        onNext = { activeStep = 1 }
+                    )
                 } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                        MorningCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            friction = friction,
-                            onFrictionChange = { friction = it },
-                            anchor = anchor,
-                            onAnchorChange = { anchor = it },
-                            saved = todayMorning != null,
-                            today = today,
-                            ai = ai,
-                            db = db,
-                            onMemoriesChanged = onMemoriesChanged,
-                            onToast = onToast,
-                            onOpenAiSetup = onOpenAiSetup,
-                            onComplete = {
-                                onSaveMorning(friction, anchor)
-                                onToast("Morning rehearsal logged")
-                            }
-                        )
-                        EveningCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            tone = tone,
-                            onToneChange = { tone = it },
-                            oneshot = oneshot,
-                            onOneshotChange = { oneshot = it },
-                            freeze = freeze,
-                            onFreezeChange = { freeze = it },
-                            jade = jade,
-                            onJadeChange = { jade = it },
-                            note = note,
-                            onNoteChange = { note = it },
-                            today = today,
-                            ai = ai,
-                            morning = todayMorning,
-                            db = db,
-                            onMemoriesChanged = onMemoriesChanged,
-                            onToast = onToast,
-                            onOpenAiSetup = onOpenAiSetup,
-                            onSave = {
-                                onSaveAudit(tone, oneshot, freeze, jade, note.trim())
-                                onToast("Today's audit saved")
-                            }
-                        )
-                    }
+                    EveningStepCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        tone = tone,
+                        onToneChange = { tone = it },
+                        oneshot = oneshot,
+                        onOneshotChange = { oneshot = it },
+                        freeze = freeze,
+                        onFreezeChange = { freeze = it },
+                        jade = jade,
+                        onJadeChange = { jade = it },
+                        note = note,
+                        onNoteChange = { note = it },
+                        saved = eveningDone,
+                        today = today,
+                        ai = ai,
+                        morning = todayMorning,
+                        db = db,
+                        showAi = showEveningAi,
+                        onShowAiChange = { showEveningAi = it },
+                        onMemoriesChanged = onMemoriesChanged,
+                        onToast = onToast,
+                        onOpenAiSetup = onOpenAiSetup,
+                        onSave = {
+                            onSaveAudit(tone, oneshot, freeze, jade, note.trim())
+                            onToast("Both steps done today")
+                        }
+                    )
                 }
             }
 
-            AuditLogCard(
-                audits = audits,
-                onExportEmpty = { onToast("No saved entries to export") },
-                onExported = { onToast("Markdown log copied to clipboard") },
-                onExportFailed = { onToast("Could not export log") },
-                onClearRequested = { showClearDialog = true }
+            SecondaryButton(
+                text = if (showLog) "Hide past days" else "See past days",
+                onClick = { showLog = !showLog },
+                modifier = Modifier.fillMaxWidth(),
+                minHeight = 44.dp
             )
+            if (showLog) {
+                AuditLogCard(
+                    audits = audits,
+                    onExportEmpty = { onToast("No saved entries to export") },
+                    onExported = { onToast("Markdown log copied to clipboard") },
+                    onExportFailed = { onToast("Could not export log") },
+                    onClearRequested = { showClearDialog = true }
+                )
+            }
         }
     }
 
@@ -243,44 +283,138 @@ fun DailyLoopScreen(
 }
 
 @Composable
-private fun DailyHeader(today: String) {
+private fun LoopHeader(
+    today: String,
+    doneCount: Int,
+    morningDone: Boolean,
+    eveningDone: Boolean,
+    activeStep: Int,
+    onStepChange: (Int) -> Unit,
+    showWhy: Boolean,
+    onWhyChange: (Boolean) -> Unit
+) {
     val colors = LocalSteadyColors.current
     val appLanguage = LocalAppStrings.current.language
     val formattedDate = remember(today, appLanguage) {
         try {
             LocalDate.parse(today)
-                .format(DateTimeFormatter.ofPattern("EEEE, MMMM d, yyyy", AppLanguage.fromCode(appLanguage).locale))
-        } catch (e: Exception) {
+                .format(
+                    DateTimeFormatter.ofPattern(
+                        "EEE, MMM d",
+                        AppLanguage.fromCode(appLanguage).locale
+                    )
+                )
+        } catch (_: Exception) {
             today
         }
     }
 
-    SteadyCard(contentPadding = PaddingValues(24.dp)) {
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val wide = maxWidth >= 700.dp
-            if (wide) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(24.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        HeaderCopy(formattedDate)
-                    }
-                    LakeCompassIllustration(Modifier.width(300.dp))
-                }
-            } else {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = colors.bgSubtle,
+                border = BorderStroke(1.dp, colors.borderMuted)
+            ) {
+                Text(
+                    text = formattedDate,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    color = colors.textSecondary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Text(
+                text = "$doneCount of 2 done today",
+                color = colors.accent,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            EditorialTitle("Today's 2-minute loop", size = 26.sp, lineHeight = 32.sp)
+            Text(
+                text = "One tap now. One tap tonight.",
+                color = colors.textSecondary,
+                fontSize = 14.sp,
+                lineHeight = 20.sp
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp)
+                .clip(RoundedCornerShape(50))
+                .background(colors.bgSubtle)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(doneCount / 2f)
+                    .fillMaxSize()
+                    .background(colors.accent)
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            StepTab(
+                modifier = Modifier.weight(1f),
+                number = "1",
+                title = "Morning",
+                time = "30 sec",
+                done = morningDone,
+                active = activeStep == 0,
+                onClick = { onStepChange(0) }
+            )
+            StepTab(
+                modifier = Modifier.weight(1f),
+                number = "2",
+                title = "Evening",
+                time = "90 sec",
+                done = eveningDone,
+                active = activeStep == 1,
+                onClick = { onStepChange(1) }
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End
+        ) {
+            Text(
+                text = if (showWhy) "Hide why" else "Why this helps",
+                modifier = Modifier
+                    .clickable { onWhyChange(!showWhy) }
+                    .padding(vertical = 4.dp, horizontal = 6.dp),
+                color = colors.textMuted,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+
+        if (showWhy) {
+            SteadyCard(contentPadding = PaddingValues(18.dp)) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    HeaderCopy(formattedDate)
+                    BodyText(
+                        text = "Rules become automatic when practiced in calm moments. 30 seconds in the morning, 90 seconds at night. No self-punishment.",
+                        size = 14.sp,
+                        lineHeight = 21.sp
+                    )
                     LakeCompassIllustration(
                         Modifier
-                            .widthIn(max = 300.dp)
+                            .widthIn(max = 240.dp)
                             .align(Alignment.CenterHorizontally)
                     )
                 }
@@ -290,26 +424,234 @@ private fun DailyHeader(today: String) {
 }
 
 @Composable
-private fun HeaderCopy(formattedDate: String) {
+private fun StepTab(
+    number: String,
+    title: String,
+    time: String,
+    done: Boolean,
+    active: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val colors = LocalSteadyColors.current
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionLabel("Daily 2-Minute Embedding Loop")
-        EditorialTitle("Rehearse Outside of Combat", size = 28.sp, lineHeight = 34.sp)
-        BodyText(
-            text = "Rules become automatic when practiced in calm moments. Spend 30 seconds each morning preparing for friction (Premeditatio Malorum) and 90 seconds each evening auditing your consistency without self-punishment."
+    Surface(
+        modifier = modifier.clickable(onClick = onClick),
+        shape = RoundedCornerShape(14.dp),
+        color = when {
+            active -> colors.accentSoft
+            done -> colors.bgSubtle
+            else -> colors.bgPrimary
+        },
+        contentColor = colors.textPrimary,
+        border = BorderStroke(
+            1.dp,
+            when {
+                active || done -> colors.accent.copy(alpha = 0.6f)
+                else -> colors.borderMuted
+            }
         )
-        Text(
-            text = "Today: $formattedDate",
-            color = colors.accent,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            lineHeight = 18.sp
-        )
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(26.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(if (done) colors.accent else colors.bgSubtle),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (done) "✓" else number,
+                    translate = false,
+                    color = if (done) colors.onAccent else colors.textMuted,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Spacer(Modifier.width(9.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    color = if (active) colors.accent else colors.textPrimary,
+                    fontSize = 14.sp,
+                    lineHeight = 18.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = time,
+                    color = colors.textMuted,
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun MorningCard(
+private fun StepBadge(step: String, time: String, done: Boolean) {
+    val colors = LocalSteadyColors.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        SectionLabel(step)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = colors.bgSubtle,
+                border = BorderStroke(1.dp, colors.borderMuted)
+            ) {
+                Text(
+                    text = time,
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                    color = colors.textMuted,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            if (done) {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = colors.accentSoft
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "✓",
+                            translate = false,
+                            color = colors.accent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Done",
+                            modifier = Modifier.padding(start = 3.dp),
+                            color = colors.accent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChoiceOptionList(
+    options: List<String>,
+    selected: String,
+    onSelect: (String) -> Unit
+) {
+    val colors = LocalSteadyColors.current
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { option ->
+            val isSelected = option == selected
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onSelect(option) },
+                shape = RoundedCornerShape(12.dp),
+                color = if (isSelected) colors.accentSoft else colors.bgSubtle,
+                contentColor = colors.textPrimary,
+                border = BorderStroke(
+                    1.dp,
+                    if (isSelected) colors.accent else colors.borderMuted
+                )
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(20.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(if (isSelected) colors.accent else Color.Transparent)
+                            .then(
+                                if (isSelected) Modifier
+                                else Modifier.border(1.5.dp, colors.border, RoundedCornerShape(50))
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (isSelected) {
+                            Text(
+                                text = "✓",
+                                translate = false,
+                                color = colors.onAccent,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(11.dp))
+                    Text(
+                        text = option,
+                        modifier = Modifier.weight(1f),
+                        color = if (isSelected) colors.textPrimary else colors.textSecondary,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StepDoneBanner(
+    message: String,
+    nextLabel: String? = null,
+    onNext: (() -> Unit)? = null
+) {
+    val colors = LocalSteadyColors.current
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = colors.accentSoft,
+        border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.5f))
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "✓",
+                    translate = false,
+                    color = colors.accent,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = message,
+                    modifier = Modifier.padding(start = 6.dp),
+                    color = colors.accent,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            if (nextLabel != null && onNext != null) {
+                SecondaryButton(
+                    text = nextLabel,
+                    onClick = onNext,
+                    modifier = Modifier.fillMaxWidth(),
+                    minHeight = 42.dp
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MorningStepCard(
     friction: String,
     onFrictionChange: (String) -> Unit,
     anchor: String,
@@ -318,154 +660,74 @@ private fun MorningCard(
     today: String,
     ai: AiExecutor?,
     db: AppDatabase,
+    showAi: Boolean,
+    onShowAiChange: (Boolean) -> Unit,
     onMemoriesChanged: () -> Unit,
     onToast: (String) -> Unit,
     onOpenAiSetup: () -> Unit,
     onComplete: () -> Unit,
+    onNext: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalSteadyColors.current
-    SteadyCard(modifier = modifier, contentPadding = PaddingValues(24.dp)) {
+    SteadyCard(modifier = modifier, contentPadding = PaddingValues(18.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    SectionLabel("Morning (30 Seconds)")
-                    Spacer(Modifier.height(4.dp))
-                    EditorialTitle("Premeditatio Malorum", size = 20.sp, lineHeight = 26.sp)
-                }
-                if (saved) {
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = colors.accentSoft
-                    ) {
-                        Text(
-                            text = "Done Today",
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                            color = colors.accent,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            StepBadge("STEP 1 OF 2", "30 sec", saved)
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                EditorialTitle("What might set you off today?", size = 22.sp, lineHeight = 28.sp)
                 Text(
-                    text = "Expected Friction Point Today",
-                    color = colors.textSecondary,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                SelectField(
-                    selected = friction,
-                    options = Defaults.frictions,
-                    onSelect = onFrictionChange
+                    text = "Tap one. That's it.",
+                    color = colors.textMuted,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp
                 )
             }
+            ChoiceOptionList(Defaults.frictions, friction, onFrictionChange)
 
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Physical Anchor to Execute",
+                    text = "What will your body do?",
                     color = colors.textSecondary,
-                    fontSize = 12.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold
                 )
-                SelectField(
-                    selected = anchor,
-                    options = Defaults.anchors,
-                    onSelect = onAnchorChange
-                )
+                ChoiceOptionList(Defaults.anchors, anchor, onAnchorChange)
             }
 
             AccentButton(
-                text = "Mark Morning Rehearsal Complete",
+                text = if (saved) "Update my plan" else "Save my plan",
                 onClick = onComplete,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                minHeight = 54.dp
             )
 
-            DailyAiSection(
-                mode = "morning",
-                ai = ai,
-                today = today,
-                morningFriction = friction,
-                morningAnchor = anchor,
-                morning = null,
-                tone = false,
-                oneshot = false,
-                freeze = false,
-                jade = false,
-                note = "",
-                db = db,
-                onMemoriesChanged = onMemoriesChanged,
-                onToast = onToast,
-                onOpenAiSetup = onOpenAiSetup
-            )
-        }
-    }
-}
-
-@Composable
-private fun SelectField(
-    selected: String,
-    options: List<String>,
-    onSelect: (String) -> Unit
-) {
-    val colors = LocalSteadyColors.current
-    var expanded by remember { mutableStateOf(false) }
-    Box(modifier = Modifier.fillMaxWidth()) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { expanded = true },
-            shape = RoundedCornerShape(12.dp),
-            color = colors.bgPrimary,
-            contentColor = colors.textPrimary,
-            border = BorderStroke(1.dp, colors.border)
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = selected,
-                    modifier = Modifier.weight(1f),
-                    color = colors.textPrimary,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp
-                )
-                Spacer(Modifier.width(8.dp))
-                Icon(
-                    imageVector = Icons.Outlined.ExpandMore,
-                    contentDescription = "Open list",
-                    tint = colors.textMuted
-                )
+            if (saved) {
+                StepDoneBanner("Morning done", nextLabel = "Next: Evening check", onNext = onNext)
             }
-        }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.background(colors.bgElevated)
-        ) {
-            options.forEach { option ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = option,
-                            color = if (option == selected) colors.accent else colors.textPrimary,
-                            fontSize = 14.sp,
-                            lineHeight = 20.sp,
-                            fontWeight = if (option == selected) FontWeight.SemiBold else FontWeight.Normal
-                        )
-                    },
-                    onClick = {
-                        onSelect(option)
-                        expanded = false
-                    }
+
+            SecondaryButton(
+                text = if (showAi) "Hide AI plan" else "Want an AI plan? (optional)",
+                onClick = { onShowAiChange(!showAi) },
+                modifier = Modifier.fillMaxWidth(),
+                minHeight = 44.dp
+            )
+            if (showAi) {
+                DailyAiSection(
+                    mode = "morning",
+                    ai = ai,
+                    today = today,
+                    morningFriction = friction,
+                    morningAnchor = anchor,
+                    morning = null,
+                    tone = false,
+                    oneshot = false,
+                    freeze = false,
+                    jade = false,
+                    note = "",
+                    db = db,
+                    onMemoriesChanged = onMemoriesChanged,
+                    onToast = onToast,
+                    onOpenAiSetup = onOpenAiSetup
                 )
             }
         }
@@ -473,7 +735,7 @@ private fun SelectField(
 }
 
 @Composable
-private fun EveningCard(
+private fun EveningStepCard(
     tone: Boolean,
     onToneChange: (Boolean) -> Unit,
     oneshot: Boolean,
@@ -484,88 +746,94 @@ private fun EveningCard(
     onJadeChange: (Boolean) -> Unit,
     note: String,
     onNoteChange: (String) -> Unit,
+    saved: Boolean,
     onSave: () -> Unit,
     today: String,
     ai: AiExecutor?,
     morning: Morning?,
     db: AppDatabase,
+    showAi: Boolean,
+    onShowAiChange: (Boolean) -> Unit,
     onMemoriesChanged: () -> Unit,
     onToast: (String) -> Unit,
     onOpenAiSetup: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalSteadyColors.current
-    SteadyCard(modifier = modifier, contentPadding = PaddingValues(24.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column {
-                SectionLabel("Evening (90 Seconds)")
-                Spacer(Modifier.height(4.dp))
-                EditorialTitle("Seneca Binary Audit", size = 20.sp, lineHeight = 26.sp)
+    SteadyCard(modifier = modifier, contentPadding = PaddingValues(18.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            StepBadge("STEP 2 OF 2", "90 sec", saved)
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                EditorialTitle("How did today go?", size = 22.sp, lineHeight = 28.sp)
+                Text(
+                    text = "Tap what you did. Missing one is fine.",
+                    color = colors.textMuted,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp
+                )
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                AuditCheckRow(
-                    checked = tone,
-                    onCheckedChange = onToneChange,
-                    label = "Held the Tone Gate"
-                )
-                AuditCheckRow(
-                    checked = oneshot,
-                    onCheckedChange = onOneshotChange,
-                    label = "Stopped after One-Shot Fix"
-                )
-                AuditCheckRow(
-                    checked = freeze,
-                    onCheckedChange = onFreezeChange,
-                    label = "Enforced 24-Hour Freeze (or N/A)"
-                )
-                AuditCheckRow(
-                    checked = jade,
-                    onCheckedChange = onJadeChange,
-                    label = "Avoided JADE (Justify, Argue, Defend, Explain)"
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                AuditCheckRow(checked = tone, onCheckedChange = onToneChange, label = "Kept my tone")
+                AuditCheckRow(checked = oneshot, onCheckedChange = onOneshotChange, label = "Did one fix, then stopped")
+                AuditCheckRow(checked = freeze, onCheckedChange = onFreezeChange, label = "No big decisions while heated")
+                AuditCheckRow(checked = jade, onCheckedChange = onJadeChange, label = "Didn't justify or over-explain")
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "What trigger bypassed a rule today?",
+                    text = "One thing that tripped me (optional)",
                     color = colors.textSecondary,
-                    fontSize = 12.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold
                 )
                 SteadyTextField(
                     value = note,
                     onValueChange = onNoteChange,
-                    placeholder = "Optional brief note without self-judgment...",
+                    placeholder = "Just a few words, no self-blame...",
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = false,
-                    minLines = 2
+                    minLines = 1,
+                    maxLines = 3
                 )
             }
 
             AccentButton(
-                text = "Save Today's Audit",
+                text = if (saved) "Update tonight's check" else "Save tonight's check",
                 onClick = onSave,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                minHeight = 54.dp
             )
 
-            DailyAiSection(
-                mode = "evening",
-                ai = ai,
-                today = today,
-                morningFriction = morning?.friction ?: "",
-                morningAnchor = morning?.anchor ?: "",
-                morning = morning,
-                tone = tone,
-                oneshot = oneshot,
-                freeze = freeze,
-                jade = jade,
-                note = note,
-                db = db,
-                onMemoriesChanged = onMemoriesChanged,
-                onToast = onToast,
-                onOpenAiSetup = onOpenAiSetup
+            if (saved) {
+                StepDoneBanner("Saved. Both steps done today")
+            }
+
+            SecondaryButton(
+                text = if (showAi) "Hide AI review" else "Want an AI review? (optional)",
+                onClick = { onShowAiChange(!showAi) },
+                modifier = Modifier.fillMaxWidth(),
+                minHeight = 44.dp
             )
+            if (showAi) {
+                DailyAiSection(
+                    mode = "evening",
+                    ai = ai,
+                    today = today,
+                    morningFriction = morning?.friction ?: "",
+                    morningAnchor = morning?.anchor ?: "",
+                    morning = morning,
+                    tone = tone,
+                    oneshot = oneshot,
+                    freeze = freeze,
+                    jade = jade,
+                    note = note,
+                    db = db,
+                    onMemoriesChanged = onMemoriesChanged,
+                    onToast = onToast,
+                    onOpenAiSetup = onOpenAiSetup
+                )
+            }
         }
     }
 }

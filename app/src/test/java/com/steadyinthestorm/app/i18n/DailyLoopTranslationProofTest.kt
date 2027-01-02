@@ -1,0 +1,45 @@
+package com.steadyinthestorm.app.i18n
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Test
+
+class DailyLoopTranslationProofTest {
+
+    private val keys = listOf(
+        "Today's 2-minute loop",
+        "One tap now. One tap tonight.",
+        "Why this helps",
+        "STEP 1 OF 2",
+        "STEP 2 OF 2",
+        "What might set you off today?",
+        "Tap one. That's it.",
+        "What will your body do?",
+        "Save my plan",
+        "Next: Evening check",
+        "How did today go?",
+        "Kept my tone",
+        "Save tonight's check",
+        "Saved. Both steps done today",
+        "See past days",
+        "0 of 2 done today",
+        "1 of 2 done today",
+        "2 of 2 done today"
+    )
+
+    @Test
+    fun englishKeepsOriginalText() {
+        val strings = AppStrings("en")
+        for (key in keys) assertEquals(key, strings.t(key))
+    }
+
+    @Test
+    fun everyNonEnglishLanguageTranslatesTheNewFlow() {
+        for (code in listOf("ru", "he", "ar", "uk", "ka")) {
+            val strings = AppStrings(code)
+            for (key in keys) {
+                assertNotEquals("Missing $code translation for '$key'", key, strings.t(key))
+            }
+        }
+    }
+}
