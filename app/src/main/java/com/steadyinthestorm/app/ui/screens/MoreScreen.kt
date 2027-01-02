@@ -159,7 +159,7 @@ private fun MoreTile(
     val colors = LocalSteadyColors.current
     Surface(
         modifier = modifier
-            .height(112.dp)
+            .height(96.dp)
             .juicyPress(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         color = colors.bgElevated,

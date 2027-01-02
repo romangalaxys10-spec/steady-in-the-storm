@@ -28,33 +28,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.steadyinthestorm.app.ui.LText as Text
 import kotlin.math.abs
 import kotlin.math.sin
-
-class SteadyHaptics(
-    private val tick: () -> Unit,
-    private val success: () -> Unit
-) {
-    fun tick() = tick.invoke()
-    fun success() = success.invoke()
-}
-
-@Composable
-fun rememberSteadyHaptics(): SteadyHaptics {
-    val feedback = LocalHapticFeedback.current
-    return remember(feedback) {
-        SteadyHaptics(
-            tick = { runCatching { feedback.performHapticFeedback(HapticFeedbackType.TextHandleMove) } },
-            success = { runCatching { feedback.performHapticFeedback(HapticFeedbackType.LongPress) } }
-        )
-    }
-}
 
 /**
  * Apple-style spring press with a subtle tick. Replaces the default ripple on large tap targets.

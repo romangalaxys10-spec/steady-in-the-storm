@@ -68,5 +68,7 @@ class TherapistCallProofTest {
         assertTrue(overlay.contains("VoiceTextField("))
         assertTrue(overlay.contains("Type a message..."))
         assertTrue(overlay.contains("WindowInsets.ime"))
+        assertTrue(overlay.contains("ImeAction.Send"))
+        assertTrue(overlay.contains("sendUserText("))
     }
 }
