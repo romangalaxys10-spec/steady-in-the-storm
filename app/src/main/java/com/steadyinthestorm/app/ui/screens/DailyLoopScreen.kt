@@ -58,6 +58,7 @@ import com.steadyinthestorm.app.ai.EVENING_FEATURE
 import com.steadyinthestorm.app.ai.EVENING_FEATURE_LOCAL
 import com.steadyinthestorm.app.ai.MORNING_FEATURE
 import com.steadyinthestorm.app.ai.MORNING_FEATURE_LOCAL
+import com.steadyinthestorm.app.ai.HumanizeText
 import com.steadyinthestorm.app.ai.MemoryEntry
 import com.steadyinthestorm.app.ai.SteadyInsights
 import com.steadyinthestorm.app.ai.systemPrompt
@@ -950,11 +951,12 @@ private fun DailyAiSection(
                 } else {
                     systemPrompt(currentAi, EVENING_FEATURE, EVENING_FEATURE_LOCAL)
                 }
-                val reply = currentAi.generate(
+                val rawReply = currentAi.generate(
                     systemPrompt = system,
                     messages = listOf(AiMessage("user", userMessage)),
                     maxTokens = if (currentAi.isLocal) 650 else 2048
-                ).trim()
+                )
+                val reply = HumanizeText.cleanReply(rawReply)
                 if (reply.isBlank()) throw AiException("The model returned an empty response.")
                 result = reply
                 loading = false

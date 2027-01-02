@@ -36,6 +36,7 @@ import com.steadyinthestorm.app.ai.AiException
 import com.steadyinthestorm.app.ai.AiExecutor
 import com.steadyinthestorm.app.ai.AiInsight
 import com.steadyinthestorm.app.ai.AiMessage
+import com.steadyinthestorm.app.ai.HumanizeText
 import com.steadyinthestorm.app.ai.AppDatabase
 import com.steadyinthestorm.app.ai.DEBRIEF_FEATURE
 import com.steadyinthestorm.app.ai.DEBRIEF_FEATURE_LOCAL
@@ -112,11 +113,12 @@ internal fun QuickSosPanel(
                         append("\n\nTheir exact words: ").append(partnerWords.trim())
                     }
                 }
-                val reply = ai.generate(
+                val rawReply = ai.generate(
                     systemPrompt = system,
                     messages = listOf(AiMessage("user", user)),
                     maxTokens = if (ai.isLocal) 650 else 2048
-                ).trim()
+                )
+                val reply = HumanizeText.cleanReply(rawReply)
                 if (reply.isBlank()) throw AiException("The model returned an empty response.")
                 result = reply
                 loading = false
@@ -293,11 +295,12 @@ internal fun ReplyLabPanel(
                     append("\n\nMy goal: ").append(goal)
                     append("\nOutput language: ").append(languageInstruction(language))
                 }
-                val reply = ai.generate(
+                val rawReply = ai.generate(
                     systemPrompt = system,
                     messages = listOf(AiMessage("user", user)),
                     maxTokens = if (ai.isLocal) 800 else 2560
-                ).trim()
+                )
+                val reply = HumanizeText.cleanReply(rawReply)
                 if (reply.isBlank()) throw AiException("The model returned an empty response.")
                 result = reply
                 loading = false
@@ -461,11 +464,12 @@ internal fun DebriefPanel(
                     append("\n\nWhat happened next / how it ended (optional):\n")
                     append(outcome.trim().ifBlank { "Not provided" })
                 }
-                val reply = ai.generate(
+                val rawReply = ai.generate(
                     systemPrompt = system,
                     messages = listOf(AiMessage("user", user)),
                     maxTokens = if (ai.isLocal) 800 else 3072
-                ).trim()
+                )
+                val reply = HumanizeText.cleanReply(rawReply)
                 if (reply.isBlank()) throw AiException("The model returned an empty response.")
                 result = reply
                 loading = false

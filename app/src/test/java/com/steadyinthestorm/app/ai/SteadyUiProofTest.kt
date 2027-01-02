@@ -24,6 +24,33 @@ class SteadyUiProofTest {
     """.trimIndent()
 
     @Test
+    fun neverLeaksCatalogFromRealDevicePayload() {
+        val leaked = """
+            Has she said this in front of other people, or only to you?
+
+            ```steady-ui
+            {"catalog":"steady.v1","components":
+            [{"type":"ifThen","title":"If-then plan","trigger":"She keeps going after you've said drop it","action":"Stand up and leave the room. No second speech."}]}
+            ```
+        """.trimIndent()
+        val surface = SteadyUiParser.parse(leaked)
+        assertTrue(!surface.text.contains("steady-ui"))
+        assertTrue(!surface.text.contains("steady.v1"))
+        assertTrue(!surface.text.contains("catalog"))
+        assertTrue(surface.text.startsWith("Has she said this in front of other people, or only to you?"))
+        assertEquals(1, surface.components.size)
+        assertTrue(surface.components[0] is SteadyComponent.IfThen)
+    }
+
+    @Test
+    fun neverLeaksUnclosedCatalogEither() {
+        val leaked = "One question to check.\n\n```steady-ui\n{\"catalog\":\"steady.v1\",\"components\":[{\"type\":\"ifThen\"}]\n```"
+        val surface = SteadyUiParser.parse(leaked)
+        assertTrue(!surface.text.contains("steady-ui"))
+        assertTrue(!surface.text.contains("steady.v1"))
+    }
+
+    @Test
     fun parsesAllAllowlistedComponentsAndStripsFenceFromProse() {
         val surface = SteadyUiParser.parse(sample)
         assertTrue(surface.text.startsWith("Here is one line you can send."))

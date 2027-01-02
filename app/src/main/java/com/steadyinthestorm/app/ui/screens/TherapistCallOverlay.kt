@@ -54,6 +54,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.steadyinthestorm.app.ai.AiExecutor
 import com.steadyinthestorm.app.ai.AiMessage
+import com.steadyinthestorm.app.ai.HumanizeText
 import com.steadyinthestorm.app.ai.THERAPIST_CALL_FEATURE
 import com.steadyinthestorm.app.ai.THERAPIST_CALL_LOCAL
 import com.steadyinthestorm.app.ai.Therapist
@@ -153,12 +154,13 @@ fun TherapistCallOverlay(
                     includeGenerativeUi = false,
                     memoryLabel = "WHAT YOU KNOW ABOUT THE USER IN THIS APP (use naturally; never recite lists)"
                 )
-                val reply = currentAi.generate(
+                val rawReply = currentAi.generate(
                     systemPrompt = prompt,
                     messages = listOf(AiMessage("user", clean)),
                     maxTokens = if (currentAi.isLocal) 350 else 900,
                     temperature = 0.65f
-                ).trim()
+                )
+                val reply = HumanizeText.cleanReply(rawReply)
                 if (!active) return@launch
                 if (reply.isBlank()) throw IllegalStateException("The therapist did not answer. Try again.")
                 turns = turns + CallTurn("assistant", reply)

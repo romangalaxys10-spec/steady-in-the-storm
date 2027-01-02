@@ -52,17 +52,42 @@ object SteadyUiParser {
     private val ALLOWED_CHIP_ACTIONS = setOf("fill", "copy")
     private val ALLOWED_LAUNCH_ACTIONS = setOf("openReset", "saveToolbox", "copy")
 
-    private val fence = Regex("(?s)```(?:steady-ui|a2ui)\\s*\\n(.*?)```", RegexOption.IGNORE_CASE)
+    private val closedFence = Regex("(?s)```(?:steady-ui|a2ui)[^\\n]*\\n(.*?)```", RegexOption.IGNORE_CASE)
+    private val openFence = Regex("(?s)```(?:steady-ui|a2ui)[^\\n]*\\n.*", RegexOption.IGNORE_CASE)
+    private val bareCatalog = Regex("(?s)\\{\\s*\"catalog\"\\s*:\\s*\"steady\\.v1\".*", RegexOption.IGNORE_CASE)
 
-    fun parse(raw: String): SteadyUiSurface {
-        val match = fence.find(raw) ?: return SteadyUiSurface(raw.trim(), emptyList())
-        val jsonText = match.groupValues[1].trim()
-        val cleanText = raw.removeRange(match.range.first, match.range.last + 1)
+    /** Removes any leaked generative UI block, even if truncated or unclosed. */
+    fun stripCatalog(raw: String): String {
+        var text = raw
+        closedFence.findAll(text).toList().asReversed().forEach { match ->
+            text = text.removeRange(match.range.first, match.range.last + 1)
+        }
+        if (closedFence.containsMatchIn(raw) == false) {
+            openFence.find(text)?.let { match ->
+                text = text.substring(0, match.range.first)
+            }
+            bareCatalog.find(text)?.let { match ->
+                text = text.substring(0, match.range.first)
+            }
+        }
+        return text
+            .replace(Regex("(?m)^\\s*```(?:steady-ui|a2ui)\\s*$", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("(?m)^\\s*```\\s*$"), "")
             .replace(Regex("\\n{3,}"), "\n\n")
             .trim()
-        val components = runCatching { parseCatalog(JSONObject(jsonText)) }
-            .getOrDefault(emptyList())
-        return SteadyUiSurface(cleanText, components)
+    }
+
+    fun parse(raw: String): SteadyUiSurface {
+        val match = closedFence.find(raw)
+        val jsonText = match?.groupValues?.get(1)?.trim().orEmpty()
+        val components = if (jsonText.isNotBlank()) {
+            runCatching { parseCatalog(JSONObject(jsonText)) }.getOrDefault(emptyList())
+        } else {
+            runCatching {
+                bareCatalog.find(raw)?.value?.let { parseCatalog(JSONObject(it)) } ?: emptyList()
+            }.getOrDefault(emptyList())
+        }
+        return SteadyUiSurface(stripCatalog(raw), components)
     }
 
     internal fun parseCatalog(root: JSONObject): List<SteadyComponent> {

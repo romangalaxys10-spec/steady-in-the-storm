@@ -52,6 +52,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.steadyinthestorm.app.ai.AiExecutor
 import com.steadyinthestorm.app.ai.AiException
 import com.steadyinthestorm.app.ai.AiMessage
+import com.steadyinthestorm.app.ai.HumanizeText
 import com.steadyinthestorm.app.ai.AppDatabase
 import com.steadyinthestorm.app.ai.AttachedFile
 import com.steadyinthestorm.app.ai.AttachmentProcessor
@@ -260,13 +261,14 @@ internal fun ChatPanel(
                         }
                         val system = systemPrompt(ai, PANEL_MEMBER_FEATURE, PANEL_MEMBER_FEATURE_LOCAL, therapist = therapist)
                         try {
-                            val reply = ai.generate(
+                            val rawReply = ai.generate(
                                 systemPrompt = system,
                                 messages = history + AiMessage("user", panelUser),
                                 maxTokens = if (ai.isLocal) 450 else 2048,
                                 temperature = 0.65f,
                                 fileParts = prepared.fileParts
-                            ).trim()
+                            )
+                            val reply = HumanizeText.cleanReply(rawReply)
                             if (reply.isBlank()) throw AiException("${therapist.name} returned an empty answer.")
                             panelAnswers.add(therapist to reply)
                             val assistantId = db.addMessage(cid, "assistant", reply, therapist.id, therapist.name)
@@ -291,12 +293,13 @@ internal fun ChatPanel(
                         "${speaker.name} (${speaker.role}):\n${answer.take(1900)}"
                     }
                     val synthesisInput = "User's situation:\n$lastUserContent\n\nPanel answers:\n$synthesisTranscript"
-                    val synthesis = ai.generate(
+                    val rawSynthesis = ai.generate(
                         systemPrompt = systemPrompt(ai, PANEL_SYNTHESIS_FEATURE, PANEL_SYNTHESIS_FEATURE_LOCAL),
                         messages = listOf(AiMessage("user", synthesisInput)),
                         maxTokens = if (ai.isLocal) 550 else 2560,
                         temperature = 0.5f
-                    ).trim()
+                    )
+                    val synthesis = HumanizeText.cleanReply(rawSynthesis)
                     if (synthesis.isBlank()) throw AiException("The chair returned an empty summary.")
                     val synthId = db.addMessage(cid, "assistant", synthesis, "", "Roundtable")
                     messages = messages + ChatMessage(
@@ -314,12 +317,13 @@ internal fun ChatPanel(
                     synthesis
                 } else {
                     val system = systemPrompt(ai, CHAT_FEATURE, CHAT_FEATURE_LOCAL, therapist = activeTherapist)
-                    val reply = ai.generate(
+                    val rawReply = ai.generate(
                         systemPrompt = system,
                         messages = history + AiMessage("user", lastUserContent),
                         maxTokens = if (ai.isLocal) 550 else 3072,
                         fileParts = prepared.fileParts
-                    ).trim()
+                    )
+                    val reply = HumanizeText.cleanReply(rawReply)
                     if (reply.isBlank()) throw AiException("The model returned an empty response.")
                     val assistantId = db.addMessage(
                         cid,

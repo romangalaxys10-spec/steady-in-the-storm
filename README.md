@@ -20,6 +20,7 @@ A native Android app for conflict coaching. It helps a person stay steady and mo
 - **Voice input.** Tap the mic in chat, Quick SOS, Reply Lab, Debrief, Memory or the evening check. Uses Android speech recognition for the app language, with offline recognition preferred.
 - **30-second reset.** A full-screen animated breathing circle from SOS when you need to stop and regulate. Nothing to type, nothing to decide.
 - **Steady streak and pattern mirror.** Daily Loop shows your check-in streak, Tone Gate wins over the last 7 days, and a recurring trigger pulled from your saved memory. Computed on the phone, no AI needed.
+- **Humanized replies.** Every AI answer is cleaned of chatbot tells (canned openers, em dashes, leaked catalogs, bold spam) using rules distilled from the best public humanization skills.
 - **Listen to replies.** Tap Listen on any AI answer or coach bubble to hear it read aloud in your language.
 - **File attachments in Coach.** Tap the paperclip to attach up to 3 files (10 MB each): text, DOCX, PDF, image or voice recording. Text and DOCX are read on the phone. Voice recordings are decoded to WAV on the phone and transcribed by Z.AI, OpenAI or Groq. Gemini and Anthropic can read PDFs and audio directly.
 - **Backup and restore.** Export everything (chats, messages, memories, saved guidance, therapists, toolbox, daily loop progress and settings) to a single JSON file on the phone, or push and pull it through a private GitHub or GitLab repository with a personal access token. Import previews the contents and offers merge or replace. Provider API keys are excluded unless you opt in, and remote tokens never leave the phone.
@@ -31,10 +32,10 @@ Download the latest APK from the Releases page and open it on an Android 8.0 (AP
 Updating from 2.2.0 or newer keeps your settings, AI providers and keys, chats, memories, therapists and toolbox. Android blocks an in-place update from 2.1.0 because the signing key changed; see `docs/UPGRADES.md` for what that means and how to back up first.
 
 - Package: `com.steadyinthestorm.app`
-- Version: 2.17.0 (version code 19)
-- Release APK: `dist/SteadyInTheStorm-v2.17.0.apk`
-- SHA-256 of `SteadyInTheStorm-v2.17.0.apk`:
-  `09b5b502d6a67cbbe8938c6dea06b52a79d865e178567d46704f8daae5d0ea63`
+- Version: 2.18.0 (version code 20)
+- Release APK: `dist/SteadyInTheStorm-v2.18.0.apk`
+- SHA-256 of `SteadyInTheStorm-v2.18.0.apk`:
+  `4bf3bac9d3ede41c8a9191d75f0295551fc9115ebd855e82518f40406ec073f1`
 
 ## Build
 
@@ -79,4 +80,4 @@ Release signing reads `signing/keystore.properties` (not included in this reposi
 
 ## Status
 
-Full Android lint (`./gradlew :app:lint`), `lintVitalRelease` and 41 JVM tests in debug and release pass. The signed APK is verified. It has not yet been run on a physical device or emulator in the build environment, so visual and haptic checks on a real phone are still needed.
+Full Android lint (`./gradlew :app:lint`), `lintVitalRelease` and 44 JVM tests in debug and release pass. The signed APK is verified. It has not yet been run on a physical device or emulator in the build environment, so visual and haptic checks on a real phone are still needed.
