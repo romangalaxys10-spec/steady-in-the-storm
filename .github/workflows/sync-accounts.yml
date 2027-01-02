@@ -9,6 +9,11 @@ on:
   release:
     types: [published, edited]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag to copy after syncing branches and tags (optional)"
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -39,7 +44,7 @@ jobs:
           git push mirror '+refs/remotes/origin/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
 
   sync-release:
-    if: github.repository == 'romangalaxys10-spec/steady-in-the-storm' && github.event_name == 'release' && github.event.release.draft == false
+    if: github.repository == 'romangalaxys10-spec/steady-in-the-storm' && needs.mirror.result == 'success' && ((github.event_name == 'release' && github.event.release.draft == false) || (github.event_name == 'workflow_dispatch' && inputs.release_tag != ''))
     needs: mirror
     runs-on: ubuntu-latest
     steps:
@@ -49,18 +54,19 @@ jobs:
           MIRROR_REPO: roman-ryzenadvanced/steady-in-the-storm
           SOURCE_TOKEN: ${{ github.token }}
           MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN }}
-          TAG: ${{ github.event.release.tag_name }}
-          RELEASE_NAME: ${{ github.event.release.name }}
-          RELEASE_BODY: ${{ github.event.release.body }}
-          PRERELEASE: ${{ github.event.release.prerelease }}
+          TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag }}
         run: |
           set -euo pipefail
+          GH_TOKEN="$SOURCE_TOKEN" gh release view "$TAG" --repo "$SOURCE_REPO" --json name,body,isPrerelease > release.json
+          jq -r '.name // ""' release.json > release-title.txt
+          jq -r '.body // ""' release.json > release-body.txt
+          PRERELEASE=$(jq -r '.isPrerelease' release.json)
           mkdir -p release-assets
           GH_TOKEN="$SOURCE_TOKEN" gh release download "$TAG" --repo "$SOURCE_REPO" --dir release-assets --clobber --pattern '*' || true
           if GH_TOKEN="$MIRROR_TOKEN" gh release view "$TAG" --repo "$MIRROR_REPO" >/dev/null 2>&1; then
-            GH_TOKEN="$MIRROR_TOKEN" gh release edit "$TAG" --repo "$MIRROR_REPO" --title "$RELEASE_NAME" --notes "$RELEASE_BODY"
+            GH_TOKEN="$MIRROR_TOKEN" gh release edit "$TAG" --repo "$MIRROR_REPO" --title "$(cat release-title.txt)" --notes-file release-body.txt
           else
-            create_args=(--title "$RELEASE_NAME" --notes "$RELEASE_BODY" --verify-tag)
+            create_args=(--title "$(cat release-title.txt)" --notes-file release-body.txt --verify-tag)
             if [ "$PRERELEASE" = "true" ]; then
               create_args+=(--prerelease)
             fi
