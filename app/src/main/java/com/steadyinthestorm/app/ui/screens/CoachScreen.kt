@@ -277,7 +277,7 @@ private fun CoachTopBar(
             border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.55f))
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(text = "📞", translate = false, fontSize = 18.sp)

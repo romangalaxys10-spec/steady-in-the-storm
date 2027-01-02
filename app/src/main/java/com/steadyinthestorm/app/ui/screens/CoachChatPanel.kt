@@ -22,11 +22,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -81,6 +83,7 @@ import com.steadyinthestorm.app.ui.ListenIconButton
 import com.steadyinthestorm.app.ui.BodyText
 import com.steadyinthestorm.app.ui.EditorialTitle
 import com.steadyinthestorm.app.ui.LocalAppStrings
+import com.steadyinthestorm.app.ui.juicyPress
 import com.steadyinthestorm.app.ui.LocalSteadyColors
 import com.steadyinthestorm.app.ui.SecondaryButton
 import com.steadyinthestorm.app.ui.TypingDots
@@ -731,19 +734,20 @@ internal fun ChatPanel(
                     .height(1.dp)
                     .background(colors.borderMuted)
             )
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 VoiceTextField(
                     value = input,
                     onValueChange = { input = it },
                     placeholder = "What happened?",
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 56.dp),
+                        .weight(1f)
+                        .heightIn(min = 48.dp),
                     singleLine = false,
                     minLines = 1,
                     maxLines = 3,
@@ -752,7 +756,7 @@ internal fun ChatPanel(
                     leadingTrailingIcon = {
                         Surface(
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(36.dp)
                                 .clip(RoundedCornerShape(50))
                                 .clickable { attachmentLauncher.launch(arrayOf("*/*")) },
                             shape = RoundedCornerShape(50),
@@ -763,18 +767,27 @@ internal fun ChatPanel(
                             Icon(
                                 imageVector = Icons.Outlined.AttachFile,
                                 contentDescription = "Attach file",
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
                 )
-                AccentButton(
-                    text = if (effectiveRoundtable) "Ask panel" else "Send",
-                    onClick = send,
-                    enabled = !sending && input.isNotBlank(),
-                    modifier = Modifier.fillMaxWidth(),
-                    minHeight = 54.dp
-                )
+                Surface(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .juicyPress(onClick = send, enabled = !sending && input.isNotBlank()),
+                    shape = CircleShape,
+                    color = if (sending || input.isBlank()) colors.bgSubtle else colors.accent,
+                    contentColor = if (sending || input.isBlank()) colors.textMuted else colors.onAccent,
+                    border = BorderStroke(1.dp, if (input.isNotBlank() && !sending) colors.accent else colors.borderMuted)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.Send,
+                        contentDescription = if (effectiveRoundtable) "Ask panel" else "Send",
+                        tint = if (sending || input.isBlank()) colors.textMuted else colors.onAccent,
+                        modifier = Modifier.padding(12.dp).size(22.dp)
+                    )
+                }
             }
         }
     }

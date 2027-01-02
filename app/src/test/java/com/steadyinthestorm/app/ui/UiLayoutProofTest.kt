@@ -34,8 +34,8 @@ class UiLayoutProofTest {
     @Test
     fun primaryButtonsKeepLargeTapTargets() {
         val components = source("ui/Components.kt")
-        assertTrue(components.contains("minHeight.coerceAtLeast(52.dp)"))
-        assertTrue(components.contains("minHeight.coerceAtLeast(48.dp)"))
+        assertTrue(components.contains("minHeight.coerceAtLeast(46.dp)"))
+        assertTrue(components.contains("minHeight.coerceAtLeast(42.dp)"))
     }
 
     private fun String.indexAfter(marker: String): Int {

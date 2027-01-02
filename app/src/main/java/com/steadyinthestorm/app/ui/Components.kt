@@ -174,7 +174,7 @@ fun AccentButton(
         onClick = onClick,
         interactionSource = interactionSource,
         modifier = modifier
-            .heightIn(min = minHeight.coerceAtLeast(52.dp))
+            .heightIn(min = minHeight.coerceAtLeast(46.dp))
             .graphicsLayer(scaleX = scale, scaleY = scale)
             .then(
                 if (enabled) Modifier
@@ -226,7 +226,7 @@ fun SecondaryButton(
         enabled = enabled,
         interactionSource = interactionSource,
         modifier = modifier
-            .heightIn(min = minHeight.coerceAtLeast(48.dp))
+            .heightIn(min = minHeight.coerceAtLeast(42.dp))
             .graphicsLayer(scaleX = scale, scaleY = scale),
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.outlinedButtonColors(
