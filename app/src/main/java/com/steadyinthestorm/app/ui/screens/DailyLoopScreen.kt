@@ -49,6 +49,8 @@ import com.steadyinthestorm.app.ai.EVENING_FEATURE
 import com.steadyinthestorm.app.ai.EVENING_FEATURE_LOCAL
 import com.steadyinthestorm.app.ai.MORNING_FEATURE
 import com.steadyinthestorm.app.ai.MORNING_FEATURE_LOCAL
+import com.steadyinthestorm.app.ai.MemoryEntry
+import com.steadyinthestorm.app.ai.SteadyInsights
 import com.steadyinthestorm.app.ai.systemPrompt
 import com.steadyinthestorm.app.data.Audit
 import com.steadyinthestorm.app.data.Defaults
@@ -76,6 +78,7 @@ import kotlinx.coroutines.launch
 fun DailyLoopScreen(
     mornings: Map<String, Morning>,
     audits: Map<String, Audit>,
+    memories: List<MemoryEntry>,
     ai: AiExecutor?,
     db: AppDatabase,
     onOpenAiSetup: () -> Unit,
@@ -118,6 +121,7 @@ fun DailyLoopScreen(
     val morningDone = todayMorning != null
     val eveningDone = todayAudit != null
     val doneCount = (if (morningDone) 1 else 0) + (if (eveningDone) 1 else 0)
+    val summary = remember(audits, memories, today) { SteadyInsights.summarize(audits, memories, today) }
 
     Box(
         modifier = modifier
@@ -132,6 +136,8 @@ fun DailyLoopScreen(
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            SteadySummaryCard(summary = summary)
+
             LoopHeader(
                 today = today,
                 doneCount = doneCount,

@@ -75,6 +75,7 @@ import com.steadyinthestorm.app.ai.systemPrompt
 import com.steadyinthestorm.app.ui.AccentButton
 import com.steadyinthestorm.app.ui.AiMarkdown
 import com.steadyinthestorm.app.ui.FadingHorizontalRow
+import com.steadyinthestorm.app.ui.ListenIconButton
 import com.steadyinthestorm.app.ui.BodyText
 import com.steadyinthestorm.app.ui.EditorialTitle
 import com.steadyinthestorm.app.ui.LocalAppStrings
@@ -1036,6 +1037,8 @@ private fun MessageBubble(message: ChatMessage, onCopy: () -> Unit) {
                         letterSpacing = 1.2.sp
                     )
                     if (!isUser) {
+                        ListenIconButton(text = message.content)
+                        Spacer(Modifier.width(6.dp))
                         Text(
                             text = "Copy",
                             modifier = Modifier

@@ -759,6 +759,7 @@ fun SteadyApp() {
                     TAB_LOOP -> DailyLoopScreen(
                         mornings = mornings,
                         audits = audits,
+                        memories = memories,
                         ai = aiExecutor,
                         db = db,
                         onOpenAiSetup = openAiSetup,

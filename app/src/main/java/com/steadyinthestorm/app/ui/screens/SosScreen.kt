@@ -86,6 +86,7 @@ fun SosScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    var showReset by remember { mutableStateOf(false) }
     val copy: (String) -> Unit = { text ->
         if (copyToClipboard(context, text)) onToast("Copied to clipboard") else onToast("Could not copy text")
     }
@@ -103,29 +104,24 @@ fun SosScreen(
                 .padding(horizontal = 16.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                AccentButton(
+                    text = if (ai != null) "Get a plan now" else "Set up AI help",
+                    onClick = {
                         if (ai != null) onOpenCoachSection(COACH_SOS) else onOpenAiSetup()
                     },
-                shape = RoundedCornerShape(16.dp),
-                color = LocalSteadyColors.current.accent,
-                contentColor = LocalSteadyColors.current.onAccent
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = if (ai != null) "Get a plan now" else "Set up AI help",
-                        fontSize = 18.sp,
-                        lineHeight = 24.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(text = "→", translate = false, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                }
+                    modifier = Modifier.weight(1.15f),
+                    minHeight = 56.dp
+                )
+                SecondaryButton(
+                    text = "30-sec reset",
+                    onClick = { showReset = true },
+                    modifier = Modifier.weight(1f),
+                    minHeight = 56.dp
+                )
             }
 
             BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -182,6 +178,16 @@ fun SosScreen(
                 onToast = onToast
             )
         }
+    }
+
+    if (showReset) {
+        ResetOverlay(
+            onDismiss = { showReset = false },
+            onComplete = {
+                showReset = false
+                onToast("Reset complete. You're steady.")
+            }
+        )
     }
 }
 

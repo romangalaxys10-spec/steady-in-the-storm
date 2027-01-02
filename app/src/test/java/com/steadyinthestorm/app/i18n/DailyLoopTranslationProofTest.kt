@@ -45,7 +45,15 @@ class DailyLoopTranslationProofTest {
         "Attach file",
         "Remove attachment",
         "Reading file...",
-        "Up to 3 files at once"
+        "Up to 3 files at once",
+        "30-SECOND RESET",
+        "One breath at a time.",
+        "Breathe in",
+        "Exhale slowly",
+        "I'm ready",
+        "Day steady streak",
+        "Listen",
+        "Voice for this language is not installed."
     )
 
     @Test

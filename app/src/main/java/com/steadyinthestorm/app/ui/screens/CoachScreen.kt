@@ -49,6 +49,7 @@ import com.steadyinthestorm.app.ui.AiMarkdown
 import com.steadyinthestorm.app.ui.BodyText
 import com.steadyinthestorm.app.ui.EditorialTitle
 import com.steadyinthestorm.app.ui.FadingHorizontalRow
+import com.steadyinthestorm.app.ui.ListenButton
 import com.steadyinthestorm.app.ui.LocalSteadyColors
 import com.steadyinthestorm.app.ui.SecondaryButton
 import com.steadyinthestorm.app.ui.SectionLabel
@@ -527,6 +528,7 @@ internal fun AiResultCard(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            ListenButton(text = content)
             SecondaryButton(text = "Copy", onClick = onCopy, minHeight = 38.dp)
             actions()
         }
