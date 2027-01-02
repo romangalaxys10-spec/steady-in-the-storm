@@ -1,5 +1,9 @@
 package com.steadyinthestorm.app.ui.screens
 
+import android.content.Intent
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,6 +25,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AttachFile
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -36,6 +42,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -46,6 +53,9 @@ import com.steadyinthestorm.app.ai.AiExecutor
 import com.steadyinthestorm.app.ai.AiException
 import com.steadyinthestorm.app.ai.AiMessage
 import com.steadyinthestorm.app.ai.AppDatabase
+import com.steadyinthestorm.app.ai.AttachedFile
+import com.steadyinthestorm.app.ai.AttachmentProcessor
+import com.steadyinthestorm.app.ai.PreparedAttachments
 import com.steadyinthestorm.app.ai.CHAT_FEATURE
 import com.steadyinthestorm.app.ai.CHAT_FEATURE_LOCAL
 import com.steadyinthestorm.app.ai.ChatMessage
@@ -64,6 +74,7 @@ import com.steadyinthestorm.app.ai.parseMemoryCandidate
 import com.steadyinthestorm.app.ai.systemPrompt
 import com.steadyinthestorm.app.ui.AccentButton
 import com.steadyinthestorm.app.ui.AiMarkdown
+import com.steadyinthestorm.app.ui.FadingHorizontalRow
 import com.steadyinthestorm.app.ui.BodyText
 import com.steadyinthestorm.app.ui.EditorialTitle
 import com.steadyinthestorm.app.ui.LocalAppStrings
@@ -123,7 +134,38 @@ internal fun ChatPanel(
     var error by remember { mutableStateOf<String?>(null) }
     var showHistory by remember { mutableStateOf(false) }
     var showCoachPicker by remember { mutableStateOf(false) }
+    var attachments by remember { mutableStateOf<List<AttachedFile>>(emptyList()) }
+    var processingAttachment by remember { mutableStateOf(false) }
     var toolbox by remember { mutableStateOf(db.toolboxItems()) }
+
+    val attachmentLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val (displayName, size) = context.contentResolver.query(
+            uri, null, null, null, null
+        )?.use { cursor ->
+            val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+            val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
+            if (cursor.moveToFirst()) {
+                (if (nameIndex >= 0) cursor.getString(nameIndex) else "Attachment") to
+                    (if (sizeIndex >= 0) cursor.getLong(sizeIndex) else 0L)
+            } else "Attachment" to 0L
+        } ?: ("Attachment" to 0L)
+        runCatching {
+            context.contentResolver.takePersistableUriPermission(
+                uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
+        }
+        when {
+            attachments.size >= 3 -> onToast("Up to 3 files at once")
+            size > 10 * 1024 * 1024 -> onToast("Keep each file under 10 MB")
+            else -> {
+                val mime = context.contentResolver.getType(uri).orEmpty()
+                attachments = attachments + AttachedFile(uri, displayName, size, mime)
+            }
+        }
+    }
     val scrollState = rememberScrollState()
 
     LaunchedEffect(messages.size, sending) {
@@ -146,10 +188,10 @@ internal fun ChatPanel(
         error = null
     }
 
-    val performSend: (String) -> Unit = performSend@{ raw ->
-        val text = raw.trim()
-        if (text.isBlank() || sending) return@performSend
+    fun continueSend(text: String, prepared: PreparedAttachments) {
+        val fullText = listOf(text, prepared.textContext).filter { it.isNotBlank() }.joinToString("\n\n")
         input = ""
+        attachments = emptyList()
         error = null
         sending = true
         typingLabel = when {
@@ -165,12 +207,12 @@ internal fun ChatPanel(
             conversationId = it
         }
         db.updateConversationMeta(cid, mode, therapistIds)
-        val userId = db.addMessage(cid, "user", text)
+        val userId = db.addMessage(cid, "user", fullText)
         val updatedMessages = existingHistory + ChatMessage(
             id = userId,
             conversationId = cid,
             role = "user",
-            content = text,
+            content = fullText,
             createdAt = System.currentTimeMillis()
         )
         messages = updatedMessages
@@ -213,7 +255,8 @@ internal fun ChatPanel(
                                 systemPrompt = system,
                                 messages = history + AiMessage("user", panelUser),
                                 maxTokens = if (ai.isLocal) 450 else 2048,
-                                temperature = 0.65f
+                                temperature = 0.65f,
+                                fileParts = prepared.fileParts
                             ).trim()
                             if (reply.isBlank()) throw AiException("${therapist.name} returned an empty answer.")
                             panelAnswers.add(therapist to reply)
@@ -265,7 +308,8 @@ internal fun ChatPanel(
                     val reply = ai.generate(
                         systemPrompt = system,
                         messages = history + AiMessage("user", lastUserContent),
-                        maxTokens = if (ai.isLocal) 550 else 3072
+                        maxTokens = if (ai.isLocal) 550 else 3072,
+                        fileParts = prepared.fileParts
                     ).trim()
                     if (reply.isBlank()) throw AiException("The model returned an empty response.")
                     val assistantId = db.addMessage(
@@ -335,6 +379,31 @@ internal fun ChatPanel(
                 typingLabel = null
                 error = e.message ?: "Something went wrong. Try again."
             }
+        }
+    }
+    val performSend: (String) -> Unit = performSend@{ raw ->
+        val text = raw.trim()
+        if (text.isBlank() || sending || processingAttachment) return@performSend
+        val pendingFiles = attachments
+        if (pendingFiles.isEmpty()) {
+            continueSend(text, PreparedAttachments(""))
+            return@performSend
+        }
+        input = ""
+        processingAttachment = true
+        error = null
+        scope.launch {
+            val prepared = try {
+                AttachmentProcessor.prepare(context, ai, pendingFiles)
+            } catch (e: Exception) {
+                error = e.message ?: "Could not read the attached file."
+                processingAttachment = false
+                return@launch
+            } finally {
+                processingAttachment = false
+            }
+            attachments = emptyList()
+            continueSend(text, prepared)
         }
     }
     val send: () -> Unit = { performSend(input) }
@@ -518,6 +587,61 @@ internal fun ChatPanel(
             }
         }
 
+        if (attachments.isNotEmpty() || processingAttachment) {
+            FadingHorizontalRow(
+                modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                attachments.forEach { file ->
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = colors.accentSoft,
+                        border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.5f))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = file.name,
+                                translate = false,
+                                color = colors.textPrimary,
+                                fontSize = 12.sp,
+                                maxLines = 1
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Icon(
+                                imageVector = Icons.Outlined.Close,
+                                contentDescription = "Remove attachment",
+                                tint = colors.accent,
+                                modifier = Modifier
+                                    .size(16.dp)
+                                    .clickable { attachments = attachments - file }
+                            )
+                        }
+                    }
+                }
+                if (processingAttachment) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            color = colors.accent,
+                            strokeWidth = 2.dp
+                        )
+                        Text(
+                            text = "Reading file...",
+                            color = colors.textMuted,
+                            fontSize = 12.sp,
+                            modifier = Modifier.padding(start = 8.dp)
+                        )
+                    }
+                }
+            }
+        }
+
         if (messages.isEmpty() && !sending) {
             Column(
                 modifier = Modifier
@@ -590,7 +714,25 @@ internal fun ChatPanel(
                     minLines = 1,
                     maxLines = 3,
                     textStyle = MaterialTheme.typography.bodyLarge,
-                    onStatus = onToast
+                    onStatus = onToast,
+                    leadingTrailingIcon = {
+                        Surface(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(50))
+                                .clickable { attachmentLauncher.launch(arrayOf("*/*")) },
+                            shape = RoundedCornerShape(50),
+                            color = colors.bgSubtle,
+                            contentColor = colors.textSecondary,
+                            border = BorderStroke(1.dp, colors.borderMuted)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.AttachFile,
+                                contentDescription = "Attach file",
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
                 )
                 AccentButton(
                     text = if (effectiveRoundtable) "Ask panel" else "Send",

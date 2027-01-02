@@ -34,18 +34,19 @@ object AiClient {
         provider: AiProvider,
         systemPrompt: String,
         messages: List<AiMessage>,
-        maxTokens: Int = 2048,
-        temperature: Float = 0.6f
+        maxTokens: Int = 3072,
+        temperature: Float = 0.6f,
+        fileParts: List<AiFilePart> = emptyList()
     ): String = withContext(Dispatchers.IO) {
         if (provider.selectedModel.isBlank()) {
             throw AiException("No model is selected for ${provider.name}. Open AI & Models and choose a model.")
         }
         val base = baseFor(provider)
         when (provider.type) {
-            ProviderType.OPENAI -> generateOpenAi(base, provider, systemPrompt, messages, maxTokens, temperature)
-            ProviderType.ANTHROPIC -> generateAnthropic(base, provider, systemPrompt, messages, maxTokens, temperature)
-            ProviderType.GEMINI -> generateGemini(base, provider, systemPrompt, messages, maxTokens, temperature)
-            ProviderType.OLLAMA -> generateOllama(base, provider, systemPrompt, messages, maxTokens, temperature)
+            ProviderType.OPENAI -> generateOpenAi(base, provider, systemPrompt, messages, maxTokens, temperature, fileParts)
+            ProviderType.ANTHROPIC -> generateAnthropic(base, provider, systemPrompt, messages, maxTokens, temperature, fileParts)
+            ProviderType.GEMINI -> generateGemini(base, provider, systemPrompt, messages, maxTokens, temperature, fileParts)
+            ProviderType.OLLAMA -> generateOllama(base, provider, systemPrompt, messages, maxTokens, temperature, fileParts)
             ProviderType.LOCAL -> throw AiException("Local models are handled by the on-device engine.")
         }
     }
@@ -57,6 +58,71 @@ object AiClient {
         maxTokens = 512,
         temperature = 0f
     ).trim()
+
+    suspend fun transcribeAudio(
+        provider: AiProvider,
+        wavBytes: ByteArray,
+        fileName: String = "recording.wav"
+    ): String = withContext(Dispatchers.IO) {
+        if (provider.type != ProviderType.OPENAI) {
+            throw AiException("Audio transcription needs Gemini or an OpenAI-compatible provider with transcription.")
+        }
+        val base = baseFor(provider)
+        val uri = runCatching { URI(base) }.getOrNull()
+        val host = uri?.host?.lowercase(Locale.US).orEmpty()
+        val auth = mapOf(
+            "Authorization" to "Bearer ${provider.apiKey.trim()}",
+            "Accept" to "application/json"
+        )
+        val raw = when {
+            isZaiHost(uri) -> {
+                val body = JSONObject()
+                    .put("model", "glm-asr-2512")
+                    .put("file_base64", java.util.Base64.getEncoder().encodeToString(wavBytes))
+                httpPostJson(
+                    "$base/audio/transcriptions",
+                    auth + ("Content-Type" to "application/json"),
+                    body.toString(),
+                    readTimeoutMs = 180_000
+                )
+            }
+            host == "api.openai.com" || host == "api.groq.com" -> {
+                val model = if (host == "api.groq.com") "whisper-large-v3" else "whisper-1"
+                httpPostMultipart("$base/audio/transcriptions", auth, model, fileName, wavBytes)
+            }
+            else -> throw AiException(
+                "${provider.name} does not offer audio transcription here. " +
+                    "Use Gemini, Z.AI, OpenAI or Groq for voice files."
+            )
+        }
+        val text = JSONObject(raw).optString("text").trim()
+        if (text.isBlank()) throw AiException("The speech service returned an empty transcript.")
+        text
+    }
+
+    private fun httpPostMultipart(
+        url: String,
+        headers: Map<String, String>,
+        model: String,
+        fileName: String,
+        audioBytes: ByteArray
+    ): String {
+        val boundary = "steady-${System.currentTimeMillis()}-${(1000..9999).random()}"
+        val payload = java.io.ByteArrayOutputStream()
+        fun part(text: String) = payload.write(text.toByteArray(Charsets.UTF_8))
+        part("--$boundary\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\n$model\r\n")
+        part("--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"$fileName\"\r\n" +
+            "Content-Type: audio/wav\r\n\r\n")
+        payload.write(audioBytes)
+        part("\r\n--$boundary--\r\n")
+        val connection = openConnection(
+            url,
+            "POST",
+            headers + ("Content-Type" to "multipart/form-data; boundary=$boundary"),
+            readTimeoutMs = 180_000
+        )
+        return execute(connection, payload.toByteArray())
+    }
 
     // ---------- Model discovery ----------
 
@@ -175,7 +241,8 @@ object AiClient {
         systemPrompt: String,
         messages: List<AiMessage>,
         maxTokens: Int,
-        temperature: Float
+        temperature: Float,
+        fileParts: List<AiFilePart> = emptyList()
     ): String {
         val uri = runCatching { URI(base) }.getOrNull()
         val headers = buildMap {
@@ -195,7 +262,8 @@ object AiClient {
                 messages = messages,
                 maxTokens = limit,
                 temperature = temperature,
-                includeReasoningControls = controls
+                includeReasoningControls = controls,
+                fileParts = fileParts
             )
             val raw = try {
                 httpPostJson("$base/chat/completions", headers, body.toString(), readTimeoutMs = 180_000)
@@ -232,12 +300,35 @@ object AiClient {
         messages: List<AiMessage>,
         maxTokens: Int,
         temperature: Float,
-        includeReasoningControls: Boolean = true
+        includeReasoningControls: Boolean = true,
+        fileParts: List<AiFilePart> = emptyList()
     ): JSONObject {
+        val nonImage = fileParts.filterNot { it.mime.startsWith("image/") }
+        if (nonImage.isNotEmpty()) {
+            throw AiException(
+                "${provider.name} cannot read ${nonImage.first().name} directly. " +
+                    "Use Gemini or Anthropic for PDFs, or attach text, DOCX, or a voice recording."
+            )
+        }
+        val merged = mergeConsecutive(messages)
         val chatMessages = JSONArray()
         chatMessages.put(JSONObject().put("role", "system").put("content", systemPrompt.trim()))
-        mergeConsecutive(messages).forEach { message ->
-            chatMessages.put(JSONObject().put("role", message.role).put("content", message.content.trim()))
+        merged.forEachIndexed { index, message ->
+            val isLastUser = index == merged.lastIndex && message.role == "user" && fileParts.isNotEmpty()
+            if (isLastUser) {
+                val parts = JSONArray()
+                parts.put(JSONObject().put("type", "text").put("text", message.content.trim()))
+                fileParts.forEach { part ->
+                    parts.put(
+                        JSONObject()
+                            .put("type", "image_url")
+                            .put("image_url", JSONObject().put("url", "data:${part.mime};base64,${part.base64}"))
+                    )
+                }
+                chatMessages.put(JSONObject().put("role", message.role).put("content", parts))
+            } else {
+                chatMessages.put(JSONObject().put("role", message.role).put("content", message.content.trim()))
+            }
         }
         val body = JSONObject()
             .put("model", provider.selectedModel.trim())
@@ -322,7 +413,8 @@ object AiClient {
         systemPrompt: String,
         messages: List<AiMessage>,
         maxTokens: Int,
-        temperature: Float
+        temperature: Float,
+        fileParts: List<AiFilePart> = emptyList()
     ): String {
         val headers = mapOf(
             "x-api-key" to provider.apiKey.trim(),
@@ -333,9 +425,37 @@ object AiClient {
         var system = systemPrompt.trim()
         var limit = maxTokens
         for (attempt in 0 until 2) {
+            val unsupported = fileParts.filterNot { it.mime == "application/pdf" }
+            if (unsupported.isNotEmpty()) {
+                throw AiException(
+                    "Anthropic cannot read ${unsupported.first().name} here. " +
+                        "Use Gemini for audio, or a text or PDF file."
+                )
+            }
             val chatArray = JSONArray()
-            mergeConsecutive(messages).forEach { message ->
-                chatArray.put(JSONObject().put("role", message.role).put("content", message.content.trim()))
+            val merged = mergeConsecutive(messages)
+            merged.forEachIndexed { index, message ->
+                val isLastUser = index == merged.lastIndex && message.role == "user" && fileParts.isNotEmpty()
+                if (isLastUser) {
+                    val blocks = JSONArray()
+                    fileParts.forEach { part ->
+                        blocks.put(
+                            JSONObject()
+                                .put("type", "document")
+                                .put(
+                                    "source",
+                                    JSONObject()
+                                        .put("type", "base64")
+                                        .put("media_type", part.mime)
+                                        .put("data", part.base64)
+                                )
+                        )
+                    }
+                    blocks.put(JSONObject().put("type", "text").put("text", message.content.trim()))
+                    chatArray.put(JSONObject().put("role", message.role).put("content", blocks))
+                } else {
+                    chatArray.put(JSONObject().put("role", message.role).put("content", message.content.trim()))
+                }
             }
             val body = JSONObject()
                 .put("model", provider.selectedModel.trim())
@@ -367,7 +487,8 @@ object AiClient {
         systemPrompt: String,
         messages: List<AiMessage>,
         maxTokens: Int,
-        temperature: Float
+        temperature: Float,
+        fileParts: List<AiFilePart> = emptyList()
     ): String {
         val headers = mapOf(
             "x-goog-api-key" to provider.apiKey.trim(),
@@ -379,13 +500,24 @@ object AiClient {
         var limit = maxTokens
         for (attempt in 0 until 2) {
             val contents = JSONArray()
-            mergeConsecutive(messages).forEach { message ->
+            val merged = mergeConsecutive(messages)
+            merged.forEachIndexed { index, message ->
                 val role = if (message.role == "assistant") "model" else "user"
-                contents.put(
-                    JSONObject()
-                        .put("role", role)
-                        .put("parts", JSONArray().put(JSONObject().put("text", message.content.trim())))
-                )
+                val parts = JSONArray()
+                parts.put(JSONObject().put("text", message.content.trim()))
+                if (index == merged.lastIndex && role == "user") {
+                    fileParts.forEach { part ->
+                        parts.put(
+                            JSONObject().put(
+                                "inline_data",
+                                JSONObject()
+                                    .put("mime_type", part.mime)
+                                    .put("data", part.base64)
+                            )
+                        )
+                    }
+                }
+                contents.put(JSONObject().put("role", role).put("parts", parts))
             }
             val body = JSONObject()
                 .put(
@@ -429,8 +561,12 @@ object AiClient {
         systemPrompt: String,
         messages: List<AiMessage>,
         maxTokens: Int,
-        temperature: Float
+        temperature: Float,
+        fileParts: List<AiFilePart> = emptyList()
     ): String {
+        if (fileParts.isNotEmpty()) {
+            throw AiException("Ollama here accepts text only. Attach a text, DOCX or extracted PDF, or use Gemini.")
+        }
         val headers = buildMap {
             put("Content-Type", "application/json")
             put("Accept", "application/json")
@@ -548,15 +684,15 @@ object AiClient {
         readTimeoutMs: Int
     ): String {
         val connection = openConnection(url, "POST", headers, readTimeoutMs)
-        return execute(connection, jsonBody)
+        return execute(connection, jsonBody.toByteArray(Charsets.UTF_8))
     }
 
-    private fun execute(connection: HttpURLConnection, body: String?): String {
+    private fun execute(connection: HttpURLConnection, body: ByteArray?): String {
         try {
             if (body != null) {
                 connection.doOutput = true
                 connection.outputStream.use { output ->
-                    output.write(body.toByteArray(Charsets.UTF_8))
+                    output.write(body)
                 }
             }
             val code = connection.responseCode

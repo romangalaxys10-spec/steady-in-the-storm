@@ -3632,6 +3632,12 @@ private val ruExtra: Map<String, String> = mapOf(
     "Voice input could not reach the speech service. Check your connection." to "Не удалось связаться со службой распознавания. Проверьте интернет.",
     "Voice input did not work. You can type instead." to "Голосовой ввод не сработал. Можно ввести текст вручную.",
     "Could not start voice input." to "Не удалось запустить голосовой ввод.",
+    "Attach file" to "Прикрепить файл",
+    "Remove attachment" to "Убрать файл",
+    "Reading file..." to "Читаю файл...",
+    "Up to 3 files at once" to "Можно прикрепить до 3 файлов",
+    "Keep each file under 10 MB" to "Файл должен быть меньше 10 МБ",
+    "Could not read the attached file." to "Не удалось прочитать вложенный файл.",
 )
 
 private val heExtra: Map<String, String> = mapOf(
@@ -3834,6 +3840,12 @@ private val heExtra: Map<String, String> = mapOf(
     "Voice input could not reach the speech service. Check your connection." to "לא ניתן להתחבר לשירות הזיהוי. בדוק את החיבור.",
     "Voice input did not work. You can type instead." to "הקלט הקולי לא עבד. אפשר להקליד במקום.",
     "Could not start voice input." to "לא ניתן להתחיל קלט קולי.",
+    "Attach file" to "צרף קובץ",
+    "Remove attachment" to "הסר קובץ",
+    "Reading file..." to "קורא קובץ...",
+    "Up to 3 files at once" to "עד 3 קבצים בפעם אחת",
+    "Keep each file under 10 MB" to "כל קובץ חייב להיות מתחת ל־10 MB",
+    "Could not read the attached file." to "לא ניתן לקרוא את הקובץ המצורף.",
 )
 
 private val arExtra: Map<String, String> = mapOf(
@@ -4036,6 +4048,12 @@ private val arExtra: Map<String, String> = mapOf(
     "Voice input could not reach the speech service. Check your connection." to "تعذّر الوصول لخدمة التعرف على الصوت. تحقق من الاتصال.",
     "Voice input did not work. You can type instead." to "لم يعمل الإدخال الصوتي. يمكنك الكتابة بدلاً من ذلك.",
     "Could not start voice input." to "تعذّر بدء الإدخال الصوتي.",
+    "Attach file" to "إرفاق ملف",
+    "Remove attachment" to "إزالة المرفق",
+    "Reading file..." to "جارٍ قراءة الملف...",
+    "Up to 3 files at once" to "حتى 3 ملفات في المرة",
+    "Keep each file under 10 MB" to "يجب أن يكون كل ملف أقل من 10 ميغابايت",
+    "Could not read the attached file." to "تعذّر قراءة الملف المرفق.",
 )
 
 private val ukExtra: Map<String, String> = mapOf(
@@ -4238,6 +4256,12 @@ private val ukExtra: Map<String, String> = mapOf(
     "Voice input could not reach the speech service. Check your connection." to "Не вдалося зв\'язатися зі службою розпізнавання. Перевірте з\'єднання.",
     "Voice input did not work. You can type instead." to "Голосове введення не спрацювало. Можна ввести текст вручну.",
     "Could not start voice input." to "Не вдалося запустити голосове введення.",
+    "Attach file" to "Прикріпити файл",
+    "Remove attachment" to "Прибрати файл",
+    "Reading file..." to "Читаю файл...",
+    "Up to 3 files at once" to "До 3 файлів одночасно",
+    "Keep each file under 10 MB" to "Кожен файл має бути менше 10 МБ",
+    "Could not read the attached file." to "Не вдалося прочитати вкладений файл.",
 )
 
 private val kaExtra: Map<String, String> = mapOf(
@@ -4440,6 +4464,12 @@ private val kaExtra: Map<String, String> = mapOf(
     "Voice input could not reach the speech service. Check your connection." to "მეტყველების ამოცნობის სერვისთან ვერ დავუკავშირდი. შეამოწმეთ კავშირი.",
     "Voice input did not work. You can type instead." to "ხმოვანმა შეყვანამ არ იმუშავა. შეგიძლიათ ტექსტი აკრიფოთ.",
     "Could not start voice input." to "ხმოვანი შეყვანის დაწყება ვერ მოხერხდა.",
+    "Attach file" to "ფაილის მიმაგრება",
+    "Remove attachment" to "ფაილის მოშორება",
+    "Reading file..." to "ფაილის კითხვა...",
+    "Up to 3 files at once" to "ერთდროულად მაქსიმუმ 3 ფაილი",
+    "Keep each file under 10 MB" to "თითოეული ფაილი 10 მბ-ზე ნაკლები უნდა იყოს",
+    "Could not read the attached file." to "მიმაგრებული ფაილის წაკითხვა ვერ მოხერხდა.",
 )
 
 internal val translationsByLanguage: Map<String, Map<String, String>> = mapOf(

@@ -7,6 +7,7 @@ import java.net.ServerSocket
 import kotlin.concurrent.thread
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
+import org.junit.Assert.fail
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -159,6 +160,39 @@ class AiFeaturesProofTest {
         assertEquals(0.6, body.getDouble("temperature"), 0.001)
         assertFalse(body.has("thinking"))
         assertFalse(body.has("reasoning_effort"))
+    }
+
+    @Test
+    fun openAiBodyIncludesImagePartAndRejectsUnsupportedFiles() {
+        val provider = AiProvider("p", "OpenAI", ProviderType.OPENAI, selectedModel = "gpt-4o")
+        val image = AiFilePart("image/png", "AAAA", "shot.png")
+        val body = AiClient.buildOpenAiBody(
+            provider = provider,
+            uri = URI("https://api.openai.com/v1"),
+            systemPrompt = "Coach",
+            messages = messages,
+            maxTokens = 2048,
+            temperature = 0.6f,
+            fileParts = listOf(image)
+        )
+        val content = body.getJSONArray("messages").getJSONObject(1).getJSONArray("content")
+        assertEquals("text", content.getJSONObject(0).getString("type"))
+        assertEquals("image_url", content.getJSONObject(1).getString("type"))
+        assertTrue(content.getJSONObject(1).getJSONObject("image_url").getString("url").startsWith("data:image/png;base64,"))
+        try {
+            AiClient.buildOpenAiBody(
+                provider = provider,
+                uri = URI("https://api.openai.com/v1"),
+                systemPrompt = "Coach",
+                messages = messages,
+                maxTokens = 2048,
+                temperature = 0.6f,
+                fileParts = listOf(AiFilePart("application/pdf", "AAAA", "notes.pdf"))
+            )
+            fail("Expected unsupported file exception")
+        } catch (e: AiException) {
+            assertTrue(e.message.orEmpty().contains("notes.pdf"))
+        }
     }
 
     @Test

@@ -467,6 +467,12 @@ data class AiMessage(
     val content: String
 )
 
+data class AiFilePart(
+    val mime: String,
+    val base64: String,
+    val name: String
+)
+
 data class ChatMessage(
     val id: Long,
     val conversationId: Long,

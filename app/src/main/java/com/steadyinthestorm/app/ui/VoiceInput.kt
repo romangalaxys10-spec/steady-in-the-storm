@@ -11,10 +11,14 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.ui.Alignment
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -180,7 +184,8 @@ fun VoiceTextField(
     minLines: Int = 1,
     maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
     textStyle: TextStyle? = null,
-    onStatus: (String) -> Unit = {}
+    onStatus: (String) -> Unit = {},
+    leadingTrailingIcon: (@Composable () -> Unit)? = null
 ) {
     val colors = LocalSteadyColors.current
     val strings = LocalAppStrings.current
@@ -201,7 +206,10 @@ fun VoiceTextField(
         maxLines = maxLines,
         textStyle = textStyle,
         trailingIcon = {
-            Surface(
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                leadingTrailingIcon?.invoke()
+                if (leadingTrailingIcon != null) Spacer(Modifier.width(6.dp))
+                Surface(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(RoundedCornerShape(50))
@@ -221,6 +229,7 @@ fun VoiceTextField(
                     ),
                     modifier = Modifier.size(20.dp)
                 )
+            }
             }
         }
     )

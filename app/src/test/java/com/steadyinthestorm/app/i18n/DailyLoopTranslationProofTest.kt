@@ -41,7 +41,11 @@ class DailyLoopTranslationProofTest {
         "Change coach",
         "Voice input",
         "Stop listening",
-        "Microphone permission is needed for voice input."
+        "Microphone permission is needed for voice input.",
+        "Attach file",
+        "Remove attachment",
+        "Reading file...",
+        "Up to 3 files at once"
     )
 
     @Test

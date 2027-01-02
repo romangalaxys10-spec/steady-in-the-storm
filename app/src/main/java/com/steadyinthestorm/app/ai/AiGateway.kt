@@ -13,15 +13,22 @@ class AiGateway(context: Context) {
         systemPrompt: String,
         messages: List<AiMessage>,
         maxTokens: Int = 3072,
-        temperature: Float = 0.6f
+        temperature: Float = 0.6f,
+        fileParts: List<AiFilePart> = emptyList()
     ): String {
         if (provider.type == ProviderType.LOCAL) {
+            if (fileParts.isNotEmpty()) {
+                throw AiException("On-device models accept text only. Attached text is included in the message.")
+            }
             val spec = LocalModels.find(appContext, localModels, provider.selectedModel)
                 ?: throw AiException("No on-device model is selected. Open AI & Models to download or choose one.")
             return LocalLlmEngine.generate(appContext, spec, systemPrompt, messages)
         }
-        return AiClient.generate(provider, systemPrompt, messages, maxTokens, temperature)
+        return AiClient.generate(provider, systemPrompt, messages, maxTokens, temperature, fileParts)
     }
+
+    suspend fun transcribeAudio(provider: AiProvider, wavBytes: ByteArray, fileName: String): String =
+        AiClient.transcribeAudio(provider, wavBytes, fileName)
 
     suspend fun test(provider: AiProvider, localModels: List<LocalModelSpec>): String {
         if (provider.type == ProviderType.LOCAL) {
@@ -54,8 +61,12 @@ class AiExecutor(
         systemPrompt: String,
         messages: List<AiMessage>,
         maxTokens: Int = 3072,
-        temperature: Float = 0.6f
-    ): String = gateway.generate(provider, localModels, systemPrompt, messages, maxTokens, temperature)
+        temperature: Float = 0.6f,
+        fileParts: List<AiFilePart> = emptyList()
+    ): String = gateway.generate(provider, localModels, systemPrompt, messages, maxTokens, temperature, fileParts)
+
+    suspend fun transcribeAudio(wavBytes: ByteArray, fileName: String = "recording.wav"): String =
+        gateway.transcribeAudio(provider, wavBytes, fileName)
 
     suspend fun generateCompact(
         systemPrompt: String,
