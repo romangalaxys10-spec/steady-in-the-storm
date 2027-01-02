@@ -6,7 +6,7 @@ A native Android app for conflict coaching. It helps a person stay steady and mo
 
 - **Works fully offline with AI off.** No account, no network and no AI are needed for the core tools.
 - **Built-in memory.** Conversations, memories and insights are stored on the phone in a local database.
-- **Optional AI coaching.** Add any OpenAI-compatible provider (OpenAI, Anthropic, Gemini, Ollama and others). The app fetches the model list automatically. You can also type a model ID by hand.
+- **Optional AI coaching.** Add any OpenAI-compatible provider (OpenAI, Anthropic, Gemini, Ollama and others). The provider editor includes a searchable catalog of nearly 400 presets drawn from ZCode and OpenCode models.dev, covering OpenAI-compatible, Anthropic and Gemini endpoints. The app fetches the model list automatically, and you can type a model ID by hand.
 - **On-device small LLM.** Runs small models on the phone (SmolLM 135M, Qwen2.5 0.5B, TinyLlama 1.1B, Qwen2.5 1.5B, or a custom `.task` / `.litertlm` file). In this mode nothing is sent to the network.
 - **Six languages.** English, Russian, Hebrew, Arabic, Ukrainian and Georgian, with right-to-left layout for Hebrew and Arabic.
 - **Tools.** Tone Gate, One-Shot Fix, 24-Hour Freeze, Reply Lab, Steady Coach, SOS phrasebook, daily morning and evening loop.
@@ -19,10 +19,10 @@ A native Android app for conflict coaching. It helps a person stay steady and mo
 Download the latest APK from the Releases page and open it on an Android 8.0 (API 26) or newer phone.
 
 - Package: `com.steadyinthestorm.app`
-- Version: 2.2.0 (version code 4)
-- Release APK: `dist/SteadyInTheStorm-v2.2.0.apk`
-- SHA-256 of `SteadyInTheStorm-v2.2.0.apk`:
-  `73e9ebaa83ec1557e97e7769187c4299dbbe31c7ec2144dddaf213c6c772d624`
+- Version: 2.3.0 (version code 5)
+- Release APK: `dist/SteadyInTheStorm-v2.3.0.apk`
+- SHA-256 of `SteadyInTheStorm-v2.3.0.apk`:
+  `b8de798cb651a4625e9b88d57a435e4618933468b483d77bea0711ec321b05f6`
 
 ## Build
 

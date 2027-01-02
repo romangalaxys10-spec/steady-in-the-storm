@@ -12,16 +12,22 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -48,6 +54,7 @@ import com.steadyinthestorm.app.ai.AiGateway
 import com.steadyinthestorm.app.ai.AiProvider
 import com.steadyinthestorm.app.ai.AiSettingsStore
 import com.steadyinthestorm.app.ai.LocalModels
+import com.steadyinthestorm.app.ai.ProviderPreset
 import com.steadyinthestorm.app.ai.ProviderType
 import com.steadyinthestorm.app.ai.providerPresets
 import com.steadyinthestorm.app.i18n.AppLanguage
@@ -657,6 +664,7 @@ private fun ProviderEditorDialog(
     var apiKey by remember { mutableStateOf(initial?.apiKey ?: "") }
     var showKey by remember { mutableStateOf(false) }
     var presetName by remember { mutableStateOf("") }
+    var showPresetPicker by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
     Dialog(
@@ -709,25 +717,40 @@ private fun ProviderEditorDialog(
                     if (initial == null) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             CoachFieldLabel("Start from a preset (optional)")
-                            CoachSelectField(
-                                selected = presetName,
-                                options = providerPresets.map { it.name },
-                                onSelect = { chosen ->
-                                    val preset = providerPresets.firstOrNull { it.name == chosen }
-                                    if (preset != null) {
-                                        presetName = preset.name
-                                        name = preset.name
-                                        type = preset.type
-                                        baseUrl = preset.baseUrl
-                                        error = null
-                                    }
-                                },
-                                placeholder = "Choose a preset"
-                            )
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { showPresetPicker = true },
+                                shape = RoundedCornerShape(12.dp),
+                                color = colors.bgPrimary,
+                                contentColor = colors.textPrimary,
+                                border = BorderStroke(1.dp, colors.border)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = presetName.ifBlank { "Choose a preset" },
+                                        modifier = Modifier.weight(1f),
+                                        color = if (presetName.isBlank()) colors.textMuted else colors.textPrimary,
+                                        fontSize = 14.sp,
+                                        lineHeight = 20.sp,
+                                        translate = presetName.isBlank()
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Icon(
+                                        imageVector = Icons.Outlined.ExpandMore,
+                                        contentDescription = "Open list",
+                                        tint = colors.textMuted
+                                    )
+                                }
+                            }
                             val presetNote = providerPresets.firstOrNull { it.name == presetName }?.note
                             if (presetNote != null) {
                                 Text(
                                     text = presetNote,
+                                    translate = false,
                                     color = colors.textMuted,
                                     fontSize = 11.sp,
                                     lineHeight = 16.sp
@@ -863,6 +886,201 @@ private fun ProviderEditorDialog(
                             },
                             modifier = Modifier.weight(1f)
                         )
+                    }
+                }
+            }
+        }
+    }
+
+    if (showPresetPicker) {
+        PresetPickerDialog(
+            selectedName = presetName,
+            onSelect = { preset ->
+                presetName = preset.name
+                name = preset.name
+                type = preset.type
+                baseUrl = preset.baseUrl
+                error = null
+                showPresetPicker = false
+            },
+            onDismiss = { showPresetPicker = false }
+        )
+    }
+}
+
+@Composable
+private fun PresetPickerDialog(
+    selectedName: String,
+    onSelect: (ProviderPreset) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = LocalSteadyColors.current
+    var query by remember { mutableStateOf("") }
+    var typeFilter by remember { mutableStateOf<ProviderType?>(null) }
+    val types = remember { ProviderType.entries.filter { it != ProviderType.LOCAL } }
+    val trimmed = query.trim()
+    val filtered = remember(trimmed, typeFilter) {
+        providerPresets.filter { preset ->
+            val matchesType = typeFilter == null || preset.type == typeFilter
+            val matchesQuery = trimmed.isBlank() ||
+                preset.name.contains(trimmed, ignoreCase = true) ||
+                preset.type.label.contains(trimmed, ignoreCase = true) ||
+                preset.baseUrl.contains(trimmed, ignoreCase = true) ||
+                preset.note.contains(trimmed, ignoreCase = true)
+            matchesType && matchesQuery
+        }
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .imePadding()
+                .padding(16.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 560.dp)
+                    .heightIn(max = 720.dp),
+                shape = RoundedCornerShape(16.dp),
+                color = colors.bgElevated,
+                contentColor = colors.textPrimary,
+                border = BorderStroke(1.dp, colors.borderMuted)
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        EditorialTitle(
+                            text = "Choose a preset",
+                            modifier = Modifier.weight(1f),
+                            size = 21.sp,
+                            lineHeight = 27.sp
+                        )
+                        Text(
+                            text = "Close",
+                            modifier = Modifier
+                                .clickable { onDismiss() }
+                                .padding(8.dp),
+                            color = colors.accent,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    Text(
+                        text = "Tap a preset to fill the provider name, API type and base URL.",
+                        color = colors.textMuted,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp
+                    )
+                    SteadyTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = "Search providers, protocols or URLs",
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+                    ChoiceChips(
+                        options = listOf("__all__" to "All") + types.map { it.name to it.label },
+                        selected = typeFilter?.name ?: "__all__",
+                        onSelect = { value ->
+                            typeFilter = types.firstOrNull { it.name == value }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (filtered.isEmpty()) {
+                        Text(
+                            text = "No preset matches your search. Try another name or protocol.",
+                            color = colors.textMuted,
+                            fontSize = 12.sp,
+                            lineHeight = 18.sp
+                        )
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f, fill = false),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            items(filtered, key = { it.name }) { preset ->
+                                val selected = preset.name == selectedName
+                                Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { onSelect(preset) },
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (selected) colors.accentSoft else colors.bgSubtle,
+                                    contentColor = colors.textPrimary,
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (selected) colors.accent.copy(alpha = 0.55f) else colors.borderMuted
+                                    )
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
+                                        Text(
+                                            text = preset.name,
+                                            translate = false,
+                                            color = colors.textPrimary,
+                                            fontSize = 13.sp,
+                                            lineHeight = 18.sp,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Surface(
+                                                shape = RoundedCornerShape(50),
+                                                color = if (selected) colors.accent.copy(alpha = 0.16f) else colors.bgPrimary,
+                                                border = BorderStroke(1.dp, colors.borderMuted)
+                                            ) {
+                                                Text(
+                                                    text = preset.type.label,
+                                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                                    color = if (selected) colors.accent else colors.textMuted,
+                                                    fontSize = 9.sp,
+                                                    lineHeight = 12.sp,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            }
+                                            Text(
+                                                text = preset.baseUrl,
+                                                translate = false,
+                                                modifier = Modifier.weight(1f),
+                                                color = colors.textMuted,
+                                                fontSize = 11.sp,
+                                                lineHeight = 15.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        Text(
+                                            text = preset.note,
+                                            translate = false,
+                                            color = colors.textMuted,
+                                            fontSize = 11.sp,
+                                            lineHeight = 15.sp,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }

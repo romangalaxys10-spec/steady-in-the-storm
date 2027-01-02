@@ -3521,6 +3521,10 @@ private val ruExtra: Map<String, String> = mapOf(
     "AI grown" to "Создано ИИ",
     "AI auto" to "Авто ИИ",
     "Restored" to "Восстановлено",
+    "All" to "Все",
+    "Tap a preset to fill the provider name, API type and base URL." to "Нажмите на пресет, чтобы заполнить имя провайдера, тип API и базовый URL.",
+    "Search providers, protocols or URLs" to "Поиск по провайдерам, протоколам и URL",
+    "No preset matches your search. Try another name or protocol." to "Ни один пресет не соответствует запросу. Попробуйте другое имя или протокол.",
 )
 
 private val heExtra: Map<String, String> = mapOf(
@@ -3612,6 +3616,10 @@ private val heExtra: Map<String, String> = mapOf(
     "AI grown" to "נוצר ב-AI",
     "AI auto" to "AI אוטומטי",
     "Restored" to "שוחזר",
+    "All" to "הכל",
+    "Tap a preset to fill the provider name, API type and base URL." to "הקישו על הגדרה מראש כדי למלא את שם הספק, סוג ה-API וכתובת הבסיס.",
+    "Search providers, protocols or URLs" to "חפשו ספקים, פרוטוקולים או כתובות URL",
+    "No preset matches your search. Try another name or protocol." to "אף הגדרה מראש לא מתאימה לחיפוש. נסו שם או פרוטוקול אחר.",
 )
 
 private val arExtra: Map<String, String> = mapOf(
@@ -3703,6 +3711,10 @@ private val arExtra: Map<String, String> = mapOf(
     "AI grown" to "أنشأه الذكاء الاصطناعي",
     "AI auto" to "تلقائي بالذكاء الاصطناعي",
     "Restored" to "مستعاد",
+    "All" to "الكل",
+    "Tap a preset to fill the provider name, API type and base URL." to "اضغط على إعداد مسبق لملء اسم المزود ونوع API وعنوان URL الأساسي.",
+    "Search providers, protocols or URLs" to "ابحث في المزودين أو البروتوكولات أو عناوين URL",
+    "No preset matches your search. Try another name or protocol." to "لا يوجد إعداد مسبق يطابق بحثك. جرّب اسمًا أو بروتوكولًا آخر.",
 )
 
 private val ukExtra: Map<String, String> = mapOf(
@@ -3794,6 +3806,10 @@ private val ukExtra: Map<String, String> = mapOf(
     "AI grown" to "Створено ШІ",
     "AI auto" to "Авто ШІ",
     "Restored" to "Відновлено",
+    "All" to "Усі",
+    "Tap a preset to fill the provider name, API type and base URL." to "Натисніть на пресет, щоб заповнити назву провайдера, тип API та базову URL-адресу.",
+    "Search providers, protocols or URLs" to "Пошук провайдерів, протоколів або URL",
+    "No preset matches your search. Try another name or protocol." to "Жоден пресет не відповідає пошуку. Спробуйте іншу назву або протокол.",
 )
 
 private val kaExtra: Map<String, String> = mapOf(
@@ -3885,6 +3901,10 @@ private val kaExtra: Map<String, String> = mapOf(
     "AI grown" to "AI-ით შექმნილი",
     "AI auto" to "AI ავტო",
     "Restored" to "აღდგენილი",
+    "All" to "ყველა",
+    "Tap a preset to fill the provider name, API type and base URL." to "შეეხეთ წინასწარ დაყენებულს პროვაიდერის სახელის, API ტიპისა და საბაზისო URL-ის შესავსებად.",
+    "Search providers, protocols or URLs" to "მოძებნეთ პროვაიდერები, პროტოკოლები ან URL-ები",
+    "No preset matches your search. Try another name or protocol." to "არცერთი წინასწარ დაყენებული ვარიანტი არ ემთხვევა ძიებას. სცადეთ სხვა სახელი ან პროტოკოლი.",
 )
 
 internal val translationsByLanguage: Map<String, Map<String, String>> = mapOf(

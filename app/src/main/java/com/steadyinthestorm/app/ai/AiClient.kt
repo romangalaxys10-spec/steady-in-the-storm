@@ -65,7 +65,10 @@ object AiClient {
             put("Accept", "application/json")
             if (apiKey.isNotBlank()) put("Authorization", "Bearer ${apiKey.trim()}")
         }
-        val root = JSONObject(httpGet("$base/models", headers, readTimeoutMs = 35_000))
+        val uri = runCatching { URI(base) }.getOrNull()
+        // Perplexity serves chat at /chat/completions but lists models at /v1/models.
+        val modelsUrl = if (isPerplexityHost(uri)) "$base/v1/models" else "$base/models"
+        val root = JSONObject(httpGet(modelsUrl, headers, readTimeoutMs = 35_000))
         val data = root.optJSONArray("data") ?: JSONArray()
         val ids = buildList {
             for (i in 0 until data.length()) {
@@ -368,7 +371,12 @@ object AiClient {
         return when (provider.type) {
             ProviderType.OPENAI -> {
                 var root = base.removeSuffix("/chat/completions").removeSuffix("/models").trimEnd('/')
-                if (hasNoPath) root = "$root/v1"
+                if (isPerplexityHost(uri)) {
+                    // Perplexity's OpenAI-compatible chat endpoint is /chat/completions, without /v1.
+                    root = root.removeSuffix("/v1").trimEnd('/')
+                } else if (hasNoPath) {
+                    root = "$root/v1"
+                }
                 root
             }
             ProviderType.ANTHROPIC -> if (hasNoPath) "$base/v1" else base
@@ -377,6 +385,9 @@ object AiClient {
             ProviderType.LOCAL -> base
         }
     }
+
+    private fun isPerplexityHost(uri: URI?): Boolean =
+        uri?.host?.equals("api.perplexity.ai", ignoreCase = true) == true
 
     private fun ollamaUrl(base: String, path: String): String {
         val root = base.trim().trimEnd('/')
