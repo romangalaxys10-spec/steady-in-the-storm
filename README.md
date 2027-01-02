@@ -13,6 +13,7 @@ A native Android app for conflict coaching. It helps a person stay steady and mo
 - **Therapist personas and Roundtable.** Five built-in therapists (Steady, Marcus, Mira, Noor, Elias) each carry their own role, description and persona prompt. Edit them or add your own. Every therapist shares a human-voice prompt layer distilled from public humanization skills, so replies sound like a grounded person rather than a manual. Turn on Roundtable to hear two or more therapists answer the same situation one after another, then read a single chair summary that pulls the panel into one plan.
 - **Self-building toolbox.** A growing library of ready-to-send replies, practical suggestions and if-then plans for likely upcoming situations. Add items by hand, tap Grow with AI for a batch, or let the app quietly add one useful item after a cloud chat when Auto Toolbox is on.
 - **Simple, low-friction flows.** One clear action per screen, larger tap targets, and optional details tucked away until you ask for them.
+- **First-run magic setup.** Four one-tap screens adapt language, starting tool and tone before you type anything. No account, skippable anytime, and existing installs never see it.
 - **Tactile, calm polish.** Spring-press buttons, subtle haptics, bouncing thinking dots, animated step transitions and a gentle check halo when both daily steps are done.
 - **Voice input.** Tap the mic in chat, Quick SOS, Reply Lab, Debrief, Memory or the evening check. Uses Android speech recognition for the app language, with offline recognition preferred.
 - **30-second reset.** A full-screen animated breathing circle from SOS when you need to stop and regulate. Nothing to type, nothing to decide.
@@ -28,10 +29,10 @@ Download the latest APK from the Releases page and open it on an Android 8.0 (AP
 Updating from 2.2.0 or newer keeps your settings, AI providers and keys, chats, memories, therapists and toolbox. Android blocks an in-place update from 2.1.0 because the signing key changed; see `docs/UPGRADES.md` for what that means and how to back up first.
 
 - Package: `com.steadyinthestorm.app`
-- Version: 2.13.0 (version code 15)
-- Release APK: `dist/SteadyInTheStorm-v2.13.0.apk`
-- SHA-256 of `SteadyInTheStorm-v2.13.0.apk`:
-  `fccc86a96beadf6874adf9a5535ad077637f30cde7769a4cdf61c287f7059146`
+- Version: 2.14.0 (version code 16)
+- Release APK: `dist/SteadyInTheStorm-v2.14.0.apk`
+- SHA-256 of `SteadyInTheStorm-v2.14.0.apk`:
+  `c5f9aa580cba6309b6a14057eba418616c3ed17bd70a9184faae683e4bb28fae`
 
 ## Build
 
@@ -75,4 +76,4 @@ Release signing reads `signing/keystore.properties` (not included in this reposi
 
 ## Status
 
-The app builds and passes Android lint. It has not yet been run on a physical device or emulator in the build environment.
+Full Android lint (`./gradlew :app:lint`), `lintVitalRelease` and 34 JVM tests in debug and release pass. The signed APK is verified. It has not yet been run on a physical device or emulator in the build environment, so visual and haptic checks on a real phone are still needed.

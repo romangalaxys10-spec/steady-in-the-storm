@@ -591,4 +591,13 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context.applicationContex
         clearInsights()
         clearToolboxItems()
     }
+
+    fun hasUserContent(): Boolean {
+        val tables = listOf("conversations", "messages", "memories", "insights")
+        return readableDatabase.use { db ->
+            tables.any { table ->
+                db.rawQuery("SELECT 1 FROM $table LIMIT 1", null).use { it.moveToFirst() }
+            }
+        }
+    }
 }

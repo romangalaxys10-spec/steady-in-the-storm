@@ -54,7 +54,17 @@ class DailyLoopTranslationProofTest {
         "Day steady streak",
         "Listen",
         "Voice for this language is not installed.",
-        "2 of 2 done. That counts."
+        "2 of 2 done. That counts.",
+        "A quiet place for hard moments.",
+        "No account. Works offline. Your words stay on this phone.",
+        "Choose your language",
+        "What brings you here?",
+        "Calm down fast",
+        "Say the right thing",
+        "See the pattern",
+        "Build a steady habit",
+        "Your space is ready.",
+        "Open my space"
     )
 
     @Test

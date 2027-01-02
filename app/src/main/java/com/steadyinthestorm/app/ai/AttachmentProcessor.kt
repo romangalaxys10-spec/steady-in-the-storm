@@ -318,6 +318,13 @@ object AttachmentProcessor {
     /**
      * Decodes any Android-supported audio file to 16 kHz mono 16-bit PCM WAV.
      */
+    private fun formatInt(format: MediaFormat, key: String, fallback: Int): Int =
+        try {
+            format.getInteger(key)
+        } catch (_: Exception) {
+            fallback
+        }
+
     internal fun decodeAudioToWav(context: Context, uri: Uri, maxSeconds: Int = 120): ByteArray {
         val extractor = MediaExtractor().apply { setDataSource(context, uri, null) }
         try {
@@ -340,8 +347,8 @@ object AttachmentProcessor {
             val info = MediaCodec.BufferInfo()
             var inputDone = false
             var outputDone = false
-            var srcRate = inputFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE, sampleRate)
-            var srcChannels = inputFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT, channels)
+            var srcRate = formatInt(inputFormat, MediaFormat.KEY_SAMPLE_RATE, sampleRate)
+            var srcChannels = formatInt(inputFormat, MediaFormat.KEY_CHANNEL_COUNT, channels)
             val maxBytes = sampleRate * channels * 2 * maxSeconds
             try {
                 codec.configure(outputFormat, null, null, 0)
@@ -366,8 +373,8 @@ object AttachmentProcessor {
                     when (val outputIndex = codec.dequeueOutputBuffer(info, 10_000)) {
                         MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
                             val negotiated = codec.outputFormat
-                            srcRate = negotiated.getInteger(MediaFormat.KEY_SAMPLE_RATE, srcRate)
-                            srcChannels = negotiated.getInteger(MediaFormat.KEY_CHANNEL_COUNT, srcChannels)
+                            srcRate = formatInt(negotiated, MediaFormat.KEY_SAMPLE_RATE, srcRate)
+                            srcChannels = formatInt(negotiated, MediaFormat.KEY_CHANNEL_COUNT, srcChannels)
                         }
                         MediaCodec.INFO_TRY_AGAIN_LATER -> Unit
                         else -> if (outputIndex >= 0) {

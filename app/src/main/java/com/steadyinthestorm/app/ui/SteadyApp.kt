@@ -102,6 +102,8 @@ import com.steadyinthestorm.app.ui.screens.MORE_REFS
 import com.steadyinthestorm.app.ui.screens.MORE_THERAPISTS
 import com.steadyinthestorm.app.ui.screens.MORE_TOOLBOX
 import com.steadyinthestorm.app.ui.screens.MemoryScreen
+import com.steadyinthestorm.app.ui.screens.OnboardingDecisions
+import com.steadyinthestorm.app.ui.screens.OnboardingWizard
 import com.steadyinthestorm.app.ui.screens.MoreHubScreen
 import com.steadyinthestorm.app.ui.screens.ReferencesScreen
 import com.steadyinthestorm.app.ui.screens.SosScreen
@@ -160,6 +162,15 @@ fun SteadyApp() {
     var theme by remember { mutableStateOf(store.theme) }
     var language by remember { mutableStateOf(AppLanguage.fromCode(store.language).code) }
     var showLanguageDialog by remember { mutableStateOf(false) }
+    var showOnboarding by remember {
+        mutableStateOf(
+            OnboardingDecisions.shouldShow(
+                done = store.onboardingDone,
+                hasSettings = store.hasAnyPriorSettings(),
+                hasUserContent = db.hasUserContent()
+            )
+        )
+    }
     var tabId by rememberSaveable { mutableStateOf(TAB_GUIDE) }
     var moreSection by rememberSaveable { mutableStateOf(MORE_HOME) }
     var coachSection by rememberSaveable { mutableStateOf(COACH_CHAT) }
@@ -439,7 +450,12 @@ fun SteadyApp() {
         roundtableTherapistIds = ids
         aiPrefs.roundtableTherapistIds = ids.joinToString(",")
     }
-    LaunchedEffect(Unit) { refreshTherapists() }
+    LaunchedEffect(Unit) {
+        refreshTherapists()
+        if (!store.onboardingDone && (store.hasAnyPriorSettings() || db.hasUserContent())) {
+            store.onboardingDone = true
+        }
+    }
     val onSaveTherapist: (Therapist) -> Unit = { therapist ->
         db.saveTherapist(therapist)
         refreshTherapists()
@@ -862,6 +878,32 @@ fun SteadyApp() {
                     current = language,
                     onDismiss = { showLanguageDialog = false },
                     onSelect = selectLanguage
+                )
+            }
+
+            if (showOnboarding) {
+                OnboardingWizard(
+                    initialLanguage = language,
+                    onLanguagePreview = { code ->
+                        val chosen = AppLanguage.fromCode(code)
+                        language = chosen.code
+                        store.language = chosen.code
+                        outputLanguage = chosen.code
+                        aiPrefs.outputLanguage = chosen.code
+                    },
+                    onFinish = { chosenLanguage, intention ->
+                        val chosen = AppLanguage.fromCode(chosenLanguage)
+                        language = chosen.code
+                        store.language = chosen.code
+                        outputLanguage = chosen.code
+                        aiPrefs.outputLanguage = chosen.code
+                        store.onboardingIntention = intention
+                        store.onboardingDone = true
+                        tabId = OnboardingDecisions.startTab(intention)
+                        coachSection = OnboardingDecisions.startCoachSection(intention)
+                        showOnboarding = false
+                        showToast("Welcome to Steady in the Storm")
+                    }
                 )
             }
 

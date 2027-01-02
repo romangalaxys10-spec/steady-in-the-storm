@@ -120,6 +120,22 @@ class Store(context: Context) {
         get() = prefs.getString("lang_mode", "both") ?: "both"
         set(value) = prefs.edit().putString("lang_mode", value).apply()
 
+    var onboardingDone: Boolean
+        get() = prefs.getBoolean("onboarding_done", false)
+        set(value) = prefs.edit().putBoolean("onboarding_done", value).apply()
+
+    var onboardingIntention: String
+        get() = prefs.getString("onboarding_intention", "calm") ?: "calm"
+        set(value) = prefs.edit().putString("onboarding_intention", value).apply()
+
+    fun hasAnyPriorSettings(): Boolean {
+        val known = setOf(
+            "theme", "language", "lang_mode", "freeze_end", "freeze_completed",
+            "custom_scripts", "audits", "mornings"
+        )
+        return prefs.all.keys.any { it in known }
+    }
+
     fun customScripts(): List<Script> {
         val raw = prefs.getString("custom_scripts", null) ?: return emptyList()
         return try {
@@ -256,6 +272,7 @@ class Store(context: Context) {
             .put("theme", theme)
             .put("language", language)
             .put("langMode", langMode)
+            .put("onboardingIntention", onboardingIntention)
             .put("freezeEnd", freezeEnd)
             .put("freezeCompleted", freezeCompleted)
         val scriptsArray = JSONArray()
@@ -317,6 +334,9 @@ class Store(context: Context) {
         }
         if (obj.has("langMode")) {
             editor.putString("lang_mode", obj.optString("langMode", "both"))
+        }
+        if (obj.has("onboardingIntention")) {
+            editor.putString("onboarding_intention", obj.optString("onboardingIntention", "calm"))
         }
         if (obj.has("freezeEnd") && replace) {
             editor.putLong("freeze_end", obj.optLong("freezeEnd", 0L))
