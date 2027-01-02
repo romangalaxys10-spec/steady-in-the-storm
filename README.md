@@ -19,10 +19,10 @@ A native Android app for conflict coaching. It helps a person stay steady and mo
 Download the latest APK from the Releases page and open it on an Android 8.0 (API 26) or newer phone.
 
 - Package: `com.steadyinthestorm.app`
-- Version: 2.3.0 (version code 5)
-- Release APK: `dist/SteadyInTheStorm-v2.3.0.apk`
-- SHA-256 of `SteadyInTheStorm-v2.3.0.apk`:
-  `b8de798cb651a4625e9b88d57a435e4618933468b483d77bea0711ec321b05f6`
+- Version: 2.4.0 (version code 6)
+- Release APK: `dist/SteadyInTheStorm-v2.4.0.apk`
+- SHA-256 of `SteadyInTheStorm-v2.4.0.apk`:
+  `5d2b8c41ec4e32021617d60b4eac3c992a0c8aed9fcc07c7eb689adac6125aa6`
 
 ## Build
 

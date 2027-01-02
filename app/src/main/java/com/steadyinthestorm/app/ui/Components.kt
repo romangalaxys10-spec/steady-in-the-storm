@@ -9,6 +9,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -150,7 +151,12 @@ fun AccentButton(
     val colors = LocalSteadyColors.current
     Button(
         onClick = onClick,
-        modifier = modifier.heightIn(min = minHeight),
+        modifier = modifier
+            .heightIn(min = minHeight)
+            .then(
+                if (enabled) Modifier
+                else Modifier.border(1.dp, colors.borderMuted, RoundedCornerShape(12.dp))
+            ),
         enabled = enabled,
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
