@@ -81,6 +81,8 @@ import com.steadyinthestorm.app.ui.EditorialTitle
 import com.steadyinthestorm.app.ui.LocalAppStrings
 import com.steadyinthestorm.app.ui.LocalSteadyColors
 import com.steadyinthestorm.app.ui.SecondaryButton
+import com.steadyinthestorm.app.ui.TypingDots
+import com.steadyinthestorm.app.ui.rememberSteadyHaptics
 import com.steadyinthestorm.app.ui.SectionLabel
 import com.steadyinthestorm.app.ui.SteadyCard
 import com.steadyinthestorm.app.ui.VoiceTextField
@@ -118,6 +120,7 @@ internal fun ChatPanel(
     val colors = LocalSteadyColors.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val haptics = rememberSteadyHaptics()
 
     val activeTherapist = therapists.firstOrNull { it.id == activeTherapistId } ?: therapists.firstOrNull()
     val validRoundtableIds = roundtableTherapistIds.filter { id -> therapists.any { it.id == id } }
@@ -195,6 +198,7 @@ internal fun ChatPanel(
         attachments = emptyList()
         error = null
         sending = true
+        haptics.success()
         typingLabel = when {
             effectiveRoundtable -> "${panelists.first().emoji} ${panelists.first().name} is thinking..."
             activeTherapist != null -> "${activeTherapist.emoji} ${activeTherapist.name} is thinking..."
@@ -1088,11 +1092,7 @@ private fun TypingBubble(local: Boolean, label: String) {
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(16.dp),
-                    color = colors.accent,
-                    strokeWidth = 2.dp
-                )
+                TypingDots(color = colors.accent)
                 Spacer(Modifier.width(10.dp))
                 Text(
                     text = if (local) "$label On-device can take up to a minute." else label,

@@ -3657,6 +3657,7 @@ private val ruExtra: Map<String, String> = mapOf(
     "You\'re building a steady habit." to "Вы выстраиваете устойчивую привычку.",
     "One check-in is enough to start." to "Достаточно одной отметки, чтобы начать.",
     "Small steps count. Keep going." to "Малые шаги важны. Продолжайте.",
+    "2 of 2 done. That counts." to "2 из 2 готово. Это считается.",
 )
 
 private val heExtra: Map<String, String> = mapOf(
@@ -3884,6 +3885,7 @@ private val heExtra: Map<String, String> = mapOf(
     "You\'re building a steady habit." to "אתם בונים הרגל יציב.",
     "One check-in is enough to start." to "בדיקה אחת מספיקה כדי להתחיל.",
     "Small steps count. Keep going." to "גם צעדים קטנים נספרים. המשיכו.",
+    "2 of 2 done. That counts." to "2 מתוך 2 בוצעו. זה נספר.",
 )
 
 private val arExtra: Map<String, String> = mapOf(
@@ -4111,6 +4113,7 @@ private val arExtra: Map<String, String> = mapOf(
     "You\'re building a steady habit." to "تبني عادة ثابتة.",
     "One check-in is enough to start." to "تسجيل واحد يكفي للبداية.",
     "Small steps count. Keep going." to "الخطوات الصغيرة مهمة. واصل.",
+    "2 of 2 done. That counts." to "2 من 2 مكتملان. هذا يُحسب لك.",
 )
 
 private val ukExtra: Map<String, String> = mapOf(
@@ -4338,6 +4341,7 @@ private val ukExtra: Map<String, String> = mapOf(
     "You\'re building a steady habit." to "Ви формуєте стійку звичку.",
     "One check-in is enough to start." to "Однієї відмітки досить, щоб почати.",
     "Small steps count. Keep going." to "Малі кроки мають значення. Продовжуйте.",
+    "2 of 2 done. That counts." to "2 із 2 виконано. Це зараховується.",
 )
 
 private val kaExtra: Map<String, String> = mapOf(
@@ -4565,6 +4569,7 @@ private val kaExtra: Map<String, String> = mapOf(
     "You\'re building a steady habit." to "მდგრად ჩვევას იყალიბებ.",
     "One check-in is enough to start." to "დასაწყებად ერთი ჩანაწერიც კმარა.",
     "Small steps count. Keep going." to "პატარა ნაბიჯებიც მნიშვნელოვანია. განაგრძე.",
+    "2 of 2 done. That counts." to "2 / 2 დასრულდა. ეს ითვლება.",
 )
 
 internal val translationsByLanguage: Map<String, Map<String, String>> = mapOf(

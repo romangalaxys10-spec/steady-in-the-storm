@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.steadyinthestorm.app.ui.LocalSteadyColors
+import com.steadyinthestorm.app.ui.juicyPress
 
 const val MORE_HOME = "more_home"
 const val MORE_MEMORY = "memory"
@@ -159,7 +160,7 @@ private fun MoreTile(
     Surface(
         modifier = modifier
             .height(112.dp)
-            .clickable(onClick = onClick),
+            .juicyPress(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         color = colors.bgElevated,
         contentColor = colors.textPrimary,

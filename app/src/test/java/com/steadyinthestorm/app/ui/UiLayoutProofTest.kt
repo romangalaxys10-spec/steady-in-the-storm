@@ -20,6 +20,18 @@ class UiLayoutProofTest {
     }
 
     @Test
+    fun juicyMicroInteractionsAreWired() {
+        val components = source("ui/Components.kt")
+        val daily = source("ui/screens/DailyLoopScreen.kt")
+        val chat = source("ui/screens/CoachChatPanel.kt")
+        assertTrue(components.contains("rememberSteadyHaptics()"))
+        assertTrue(components.contains("Spring.DampingRatioMediumBouncy"))
+        assertTrue(daily.contains("CelebrationHalo("))
+        assertTrue(daily.contains("AnimatedContent("))
+        assertTrue(chat.contains("TypingDots("))
+    }
+
+    @Test
     fun primaryButtonsKeepLargeTapTargets() {
         val components = source("ui/Components.kt")
         assertTrue(components.contains("minHeight.coerceAtLeast(52.dp)"))

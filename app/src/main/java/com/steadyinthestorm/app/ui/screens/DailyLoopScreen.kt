@@ -1,5 +1,12 @@
 package com.steadyinthestorm.app.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,7 +31,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import com.steadyinthestorm.app.ui.LText as Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -61,7 +70,10 @@ import com.steadyinthestorm.app.ui.AccentButton
 import com.steadyinthestorm.app.ui.LocalAppStrings
 import com.steadyinthestorm.app.ui.AuditCheckRow
 import com.steadyinthestorm.app.ui.BodyText
+import com.steadyinthestorm.app.ui.CelebrationHalo
 import com.steadyinthestorm.app.ui.EditorialTitle
+import com.steadyinthestorm.app.ui.juicyPress
+import com.steadyinthestorm.app.ui.rememberSteadyHaptics
 import com.steadyinthestorm.app.ui.LakeCompassIllustration
 import com.steadyinthestorm.app.ui.LocalSteadyColors
 import com.steadyinthestorm.app.ui.SecondaryButton
@@ -122,6 +134,16 @@ fun DailyLoopScreen(
     val eveningDone = todayAudit != null
     val doneCount = (if (morningDone) 1 else 0) + (if (eveningDone) 1 else 0)
     val summary = remember(audits, memories, today) { SteadyInsights.summarize(audits, memories, today) }
+    val haptics = rememberSteadyHaptics()
+    var celebrate by remember(today) { mutableStateOf(false) }
+    var previousDone by remember(today) { mutableIntStateOf(doneCount) }
+    LaunchedEffect(doneCount) {
+        if (doneCount == 2 && previousDone < 2) {
+            celebrate = true
+            haptics.success()
+        }
+        previousDone = doneCount
+    }
 
     Box(
         modifier = modifier
@@ -141,6 +163,7 @@ fun DailyLoopScreen(
             LoopHeader(
                 today = today,
                 doneCount = doneCount,
+                celebrate = celebrate,
                 morningDone = morningDone,
                 eveningDone = eveningDone,
                 activeStep = activeStep,
@@ -205,7 +228,16 @@ fun DailyLoopScreen(
                             }
                         )
                     }
-                } else if (activeStep == 0) {
+                } else {
+                    AnimatedContent(
+                        targetState = activeStep,
+                        transitionSpec = {
+                            (fadeIn(animationSpec = tween(180)) + slideInHorizontally { it / 12 }) togetherWith
+                                (fadeOut(animationSpec = tween(140)) + slideOutHorizontally { -it / 12 })
+                        },
+                        label = "dailyStep"
+                    ) { step ->
+                    if (step == 0) {
                     MorningStepCard(
                         modifier = Modifier.fillMaxWidth(),
                         friction = friction,
@@ -222,6 +254,7 @@ fun DailyLoopScreen(
                         onToast = onToast,
                         onOpenAiSetup = onOpenAiSetup,
                         onComplete = {
+                            haptics.success()
                             onSaveMorning(friction, anchor)
                             activeStep = 1
                             onToast("Morning done. Next: evening check")
@@ -252,10 +285,13 @@ fun DailyLoopScreen(
                         onToast = onToast,
                         onOpenAiSetup = onOpenAiSetup,
                         onSave = {
+                            haptics.success()
                             onSaveAudit(tone, oneshot, freeze, jade, note.trim())
                             onToast("Both steps done today")
                         }
                     )
+                    }
+                    }
                 }
             }
 
@@ -293,6 +329,7 @@ fun DailyLoopScreen(
 private fun LoopHeader(
     today: String,
     doneCount: Int,
+    celebrate: Boolean,
     morningDone: Boolean,
     eveningDone: Boolean,
     activeStep: Int,
@@ -335,12 +372,15 @@ private fun LoopHeader(
                     fontWeight = FontWeight.SemiBold
                 )
             }
-            Text(
-                text = "$doneCount of 2 done today",
-                color = colors.accent,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CelebrationHalo(visible = celebrate && doneCount == 2)
+                Text(
+                    text = if (doneCount == 2) "2 of 2 done. That counts." else "$doneCount of 2 done today",
+                    color = colors.accent,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -442,7 +482,7 @@ private fun StepTab(
 ) {
     val colors = LocalSteadyColors.current
     Surface(
-        modifier = modifier.clickable(onClick = onClick),
+        modifier = modifier.juicyPress(onClick = onClick),
         shape = RoundedCornerShape(14.dp),
         color = when {
             active -> colors.accentSoft
@@ -563,7 +603,7 @@ private fun ChoiceOptionList(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { onSelect(option) },
+                    .juicyPress { onSelect(option) },
                 shape = RoundedCornerShape(12.dp),
                 color = if (isSelected) colors.accentSoft else colors.bgSubtle,
                 contentColor = colors.textPrimary,

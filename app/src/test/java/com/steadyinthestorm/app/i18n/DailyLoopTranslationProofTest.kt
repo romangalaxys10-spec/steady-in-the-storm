@@ -53,7 +53,8 @@ class DailyLoopTranslationProofTest {
         "I'm ready",
         "Day steady streak",
         "Listen",
-        "Voice for this language is not installed."
+        "Voice for this language is not installed.",
+        "2 of 2 done. That counts."
     )
 
     @Test

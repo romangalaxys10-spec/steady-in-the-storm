@@ -50,6 +50,7 @@ import com.steadyinthestorm.app.ui.BodyText
 import com.steadyinthestorm.app.ui.EditorialTitle
 import com.steadyinthestorm.app.ui.FadingHorizontalRow
 import com.steadyinthestorm.app.ui.ListenButton
+import com.steadyinthestorm.app.ui.juicyPress
 import com.steadyinthestorm.app.ui.LocalSteadyColors
 import com.steadyinthestorm.app.ui.SecondaryButton
 import com.steadyinthestorm.app.ui.SectionLabel
@@ -236,7 +237,7 @@ private fun CoachTopBar(
                 val active = id == section
                 Surface(
                     modifier = Modifier
-                        .clickable { onSectionChange(id) },
+                        .juicyPress { onSectionChange(id) },
                     shape = RoundedCornerShape(12.dp),
                     color = if (active) colors.accent else colors.bgSubtle,
                     contentColor = if (active) colors.onAccent else colors.textSecondary,
@@ -362,7 +363,7 @@ internal fun ChoiceChips(
         options.forEach { (value, label) ->
             val active = value == selected
             Surface(
-                modifier = Modifier.clickable { onSelect(value) },
+                modifier = Modifier.juicyPress { onSelect(value) },
                 shape = RoundedCornerShape(11.dp),
                 color = if (active) colors.accent else colors.bgSubtle,
                 contentColor = if (active) colors.onAccent else colors.textSecondary,
