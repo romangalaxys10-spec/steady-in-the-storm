@@ -190,7 +190,8 @@ fun VoiceTextField(
     onStatus: (String) -> Unit = {},
     leadingTrailingIcon: (@Composable () -> Unit)? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
-    onImeAction: () -> Unit = {}
+    onImeAction: () -> Unit = {},
+    pill: Boolean = false
 ) {
     val keyboardActions = remember(onImeAction) { KeyboardActions(onSend = { onImeAction() }) }
     val colors = LocalSteadyColors.current
@@ -213,6 +214,7 @@ fun VoiceTextField(
         textStyle = textStyle,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
+        pill = pill,
         trailingIcon = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 leadingTrailingIcon?.invoke()

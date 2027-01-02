@@ -194,6 +194,7 @@ fun CoachScreen(
                             onMemoriesChanged = onMemoriesChanged,
                             onToolboxChanged = onToolboxChanged,
                             onToast = onToast,
+                            onOpenTherapistCall = onOpenTherapistCall,
                             modifier = Modifier.fillMaxSize()
                         )
                     }

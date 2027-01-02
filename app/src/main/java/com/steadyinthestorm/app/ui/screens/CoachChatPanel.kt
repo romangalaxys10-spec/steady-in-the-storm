@@ -26,8 +26,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
@@ -50,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -81,6 +85,8 @@ import com.steadyinthestorm.app.ai.parseMemoryCandidate
 import com.steadyinthestorm.app.ai.systemPrompt
 import com.steadyinthestorm.app.ui.AccentButton
 import com.steadyinthestorm.app.ui.AiMarkdown
+import com.steadyinthestorm.app.ui.DotCircleButton
+import com.steadyinthestorm.app.ui.DotMood
 import com.steadyinthestorm.app.ui.FadingHorizontalRow
 import com.steadyinthestorm.app.ui.ListenIconButton
 import com.steadyinthestorm.app.ui.BodyText
@@ -89,6 +95,7 @@ import com.steadyinthestorm.app.ui.LocalAppStrings
 import com.steadyinthestorm.app.ui.juicyPress
 import com.steadyinthestorm.app.ui.LocalSteadyColors
 import com.steadyinthestorm.app.ui.SecondaryButton
+import com.steadyinthestorm.app.ui.SteadyDot
 import com.steadyinthestorm.app.ui.TypingDots
 import com.steadyinthestorm.app.ui.generative.SteadySurface
 import com.steadyinthestorm.app.ui.generative.SteadyUiAction
@@ -96,6 +103,7 @@ import com.steadyinthestorm.app.ui.rememberSteadyHaptics
 import com.steadyinthestorm.app.ui.SectionLabel
 import com.steadyinthestorm.app.ui.SteadyCard
 import com.steadyinthestorm.app.ui.VoiceTextField
+import com.steadyinthestorm.app.ui.chatClockLabel
 import com.steadyinthestorm.app.ui.copyToClipboard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -125,6 +133,7 @@ internal fun ChatPanel(
     onMemoriesChanged: () -> Unit,
     onToolboxChanged: () -> Unit,
     onToast: (String) -> Unit,
+    onOpenTherapistCall: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val colors = LocalSteadyColors.current
@@ -427,93 +436,60 @@ internal fun ChatPanel(
     }
     val send: () -> Unit = { performSend(input) }
 
-    Column(modifier = modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = when {
-                    messages.isEmpty() && !effectiveRoundtable && activeTherapist != null ->
-                        "${activeTherapist.emoji} ${activeTherapist.name} · ${activeTherapist.role}"
-                    messages.isEmpty() && effectiveRoundtable ->
-                        "Roundtable · ${panelists.joinToString(", ") { it.name }}"
-                    messages.isEmpty() -> "New conversation"
-                    effectiveRoundtable -> "Saved roundtable session"
-                    else -> "Saved conversation"
-                },
-                modifier = Modifier.weight(1f),
-                color = colors.textPrimary,
-                fontSize = 14.sp,
-                lineHeight = 19.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1
-            )
-            SecondaryButton(
-                text = "History",
-                onClick = { if (!sending) showHistory = true }
-            )
-            Spacer(Modifier.width(8.dp))
-            SecondaryButton(
-                text = "+ New chat",
-                onClick = { newChat() }
-            )
-        }
+    val dotName = when {
+        effectiveRoundtable -> "Roundtable"
+        activeTherapist != null -> activeTherapist.name
+        else -> "Steady"
+    }
+    val dotEmoji = when {
+        effectiveRoundtable -> "👥"
+        activeTherapist != null -> activeTherapist.emoji.ifBlank { "🧭" }
+        else -> "🧭"
+    }
+    val dotMood = when {
+        sending -> DotMood.THINKING
+        else -> DotMood.IDLE
+    }
 
-        // One compact coach selector keeps the chat itself uncluttered.
-        if (therapists.isNotEmpty()) {
+    Column(modifier = modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 8.dp)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { showCoachPicker = true },
-                    shape = RoundedCornerShape(12.dp),
-                    color = colors.accentSoft,
-                    contentColor = colors.textPrimary,
-                    border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.55f))
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = if (effectiveRoundtable) {
-                                "👥 Roundtable · ${panelists.size} voices"
-                            } else {
-                                "${activeTherapist?.emoji?.ifBlank { "🧭" } ?: "🧭"} ${activeTherapist?.name ?: "Coach"}"
-                            },
-                            modifier = Modifier.weight(1f),
-                            color = colors.textPrimary,
-                            fontSize = 15.sp,
-                            lineHeight = 20.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1
-                        )
-                        Text(
-                            text = "Change coach",
-                            color = colors.accent,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Icon(
-                            imageVector = Icons.Outlined.ExpandMore,
-                            contentDescription = null,
-                            tint = colors.accent,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
+                DotCircleButton(
+                    icon = Icons.Outlined.History,
+                    contentDescription = "History",
+                    onClick = { if (!sending) showHistory = true }
+                )
+                Spacer(Modifier.width(8.dp))
+                DotCircleButton(
+                    icon = Icons.Outlined.Add,
+                    contentDescription = "New chat",
+                    onClick = { newChat() }
+                )
+                Spacer(Modifier.weight(1f))
+                DotCircleButton(
+                    icon = Icons.Outlined.Phone,
+                    contentDescription = "Speak to Therapist",
+                    onClick = onOpenTherapistCall
+                )
+            }
+            if (messages.isNotEmpty() || sending) {
+                SteadyDot(
+                    emoji = dotEmoji,
+                    name = dotName,
+                    mood = dotMood,
+                    size = 54.dp,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                    onClick = { if (therapists.isNotEmpty()) showCoachPicker = true }
+                )
             }
         }
 
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(2.dp))
 
         Column(
             modifier = Modifier
@@ -582,9 +558,28 @@ internal fun ChatPanel(
                 Spacer(Modifier.height(10.dp))
             } else {
                 Spacer(Modifier.height(4.dp))
-                messages.forEach { message ->
+                messages.forEachIndexed { index, message ->
+                    val prev = messages.getOrNull(index - 1)
+                    val newGroup = prev == null ||
+                        message.createdAt - prev.createdAt > 5 * 60 * 1000L ||
+                        message.role != prev.role
+                    if (newGroup) {
+                        Text(
+                            text = chatClockLabel(message.createdAt),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 6.dp),
+                            color = colors.textMuted,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                     MessageBubble(
                         message = message,
+                        showSpeaker = effectiveRoundtable ||
+                            message.therapistName.isNotBlank() &&
+                            message.therapistName != activeTherapist?.name,
                         onCopy = {
                             if (copyToClipboard(context, message.content)) onToast("Copied to clipboard")
                             else onToast("Could not copy text")
@@ -611,7 +606,7 @@ internal fun ChatPanel(
                         },
                         onOpenReset = { showReset = true }
                     )
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(if (newGroup) 10.dp else 4.dp))
                 }
                 if (sending) {
                     TypingBubble(
@@ -693,27 +688,27 @@ internal fun ChatPanel(
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { performSend(suggestion) },
-                        shape = RoundedCornerShape(12.dp),
+                            .juicyPress { performSend(suggestion) },
+                        shape = RoundedCornerShape(50),
                         color = colors.bgSubtle,
                         contentColor = colors.textPrimary,
                         border = BorderStroke(1.dp, colors.borderMuted)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
                                 text = suggestion,
                                 modifier = Modifier.weight(1f),
                                 color = colors.textPrimary,
-                                fontSize = 15.sp,
-                                lineHeight = 20.sp,
-                                fontWeight = FontWeight.SemiBold
+                                fontSize = 14.sp,
+                                lineHeight = 19.sp,
+                                fontWeight = FontWeight.Medium
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                text = "Send →",
+                                text = "→",
                                 translate = false,
                                 color = colors.accent,
                                 fontSize = 14.sp,
@@ -725,35 +720,31 @@ internal fun ChatPanel(
             }
         }
 
-        Column(
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(colors.navBg)
-                .padding(top = 1.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            shape = RoundedCornerShape(50),
+            color = colors.bgElevated,
+            contentColor = colors.textPrimary,
+            border = BorderStroke(1.dp, colors.borderMuted)
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(colors.borderMuted)
-            )
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 VoiceTextField(
                     value = input,
                     onValueChange = { input = it },
-                    placeholder = "What happened?",
+                    placeholder = "Message $dotName",
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 48.dp),
                     singleLine = false,
                     minLines = 1,
                     maxLines = 3,
+                    pill = true,
                     textStyle = MaterialTheme.typography.bodyLarge,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     onImeAction = send,
@@ -779,7 +770,7 @@ internal fun ChatPanel(
                 )
                 Surface(
                     modifier = Modifier
-                        .size(48.dp)
+                        .size(46.dp)
                         .juicyPress(onClick = send, enabled = !sending && input.isNotBlank()),
                     shape = CircleShape,
                     color = if (sending || input.isBlank()) colors.bgSubtle else colors.accent,
@@ -790,7 +781,7 @@ internal fun ChatPanel(
                         imageVector = Icons.AutoMirrored.Outlined.Send,
                         contentDescription = if (effectiveRoundtable) "Ask panel" else "Send",
                         tint = if (sending || input.isBlank()) colors.textMuted else colors.onAccent,
-                        modifier = Modifier.padding(12.dp).size(22.dp)
+                        modifier = Modifier.padding(12.dp).size(20.dp)
                     )
                 }
             }
@@ -999,70 +990,60 @@ private fun SteadyCardWelcome(
     panelists: List<Therapist>
 ) {
     val colors = LocalSteadyColors.current
-    Surface(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = colors.bgElevated,
-        contentColor = colors.textPrimary,
-        border = BorderStroke(1.dp, colors.borderMuted)
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(modifier = Modifier.padding(18.dp)) {
-            SectionLabel("Start Here")
-            Spacer(Modifier.height(5.dp))
-            if (roundtable) {
-                Text(
-                    text = "👥 Roundtable · ${panelists.joinToString(" · ") { it.name }}",
-                    color = colors.accent,
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Spacer(Modifier.height(4.dp))
-            } else if (therapist != null) {
-                Text(
-                    text = "${therapist.emoji.ifBlank { "🧭" }} ${therapist.name} · ${therapist.role}",
-                    color = colors.accent,
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Spacer(Modifier.height(4.dp))
-            }
-            EditorialTitle("What is happening right now?", size = 21.sp, lineHeight = 27.sp)
-            Spacer(Modifier.height(7.dp))
-            BodyText(
-                text = when {
-                    roundtable ->
-                        "One message. A few therapists answer. Then one short plan."
-                    else ->
-                        "Tell me what happened. I'll help with what to say next."
-                },
-                size = 13.sp,
-                lineHeight = 20.sp
-            )
-            if (!roundtable && therapist != null && therapist.description.isNotBlank()) {
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = therapist.description,
-                    color = colors.textSecondary,
-                    fontSize = 12.sp,
-                    lineHeight = 18.sp
-                )
-            }
-            Spacer(Modifier.height(8.dp))
+        SteadyDot(
+            emoji = if (roundtable) "👥" else therapist?.emoji?.ifBlank { "🧭" } ?: "🧭",
+            name = if (roundtable) "Roundtable" else therapist?.name ?: "Steady",
+            mood = DotMood.IDLE,
+            size = 84.dp,
+            onClick = null
+        )
+        Spacer(Modifier.height(10.dp))
+        EditorialTitle(
+            text = if (roundtable) "The panel is listening." else "What is happening right now?",
+            size = 20.sp,
+            lineHeight = 26.sp,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(6.dp))
+        BodyText(
+            text = when {
+                roundtable ->
+                    "One message. A few therapists answer. Then one short plan."
+                else ->
+                    "Tell me what happened. I'll help with what to say next."
+            },
+            size = 13.sp,
+            lineHeight = 20.sp
+        )
+        if (!roundtable && therapist != null && therapist.description.isNotBlank()) {
+            Spacer(Modifier.height(4.dp))
             Text(
-                text = "Not a therapist, lawyer or emergency service. In immediate danger, contact local emergency services.",
-                color = colors.textMuted,
-                fontSize = 11.sp,
-                lineHeight = 16.sp
+                text = therapist.description,
+                color = colors.textSecondary,
+                fontSize = 12.sp,
+                lineHeight = 18.sp,
+                textAlign = TextAlign.Center
             )
         }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = "Not a therapist, lawyer or emergency service. In immediate danger, contact local emergency services.",
+            color = colors.textMuted,
+            fontSize = 11.sp,
+            lineHeight = 16.sp,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
 @Composable
 private fun MessageBubble(
     message: ChatMessage,
+    showSpeaker: Boolean,
     onCopy: () -> Unit,
     onFill: (String) -> Unit,
     onSaveToolbox: (String, String) -> Unit,
@@ -1073,54 +1054,40 @@ private fun MessageBubble(
     val surface = remember(message.content) { SteadyUiParser.parse(message.content) }
     val isUser = message.role == "user"
     val speaker = when {
-        message.therapistName.isBlank() -> "COACH"
-        message.therapistName.equals("Roundtable", ignoreCase = true) -> "ROUNDTABLE SUMMARY"
-        else -> message.therapistName.uppercase(Locale.US)
+        message.therapistName.isBlank() -> ""
+        message.therapistName.equals("Roundtable", ignoreCase = true) -> "Roundtable"
+        else -> message.therapistName
     }
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start
     ) {
         Surface(
-            modifier = Modifier.fillMaxWidth(if (isUser) 0.9f else 0.98f),
-            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth(if (isUser) 0.88f else 0.96f),
+            shape = RoundedCornerShape(
+                topStart = if (isUser) 20.dp else 6.dp,
+                topEnd = if (isUser) 6.dp else 20.dp,
+                bottomStart = 20.dp,
+                bottomEnd = 20.dp
+            ),
             color = if (isUser) colors.accentSoft else colors.bgElevated,
             contentColor = colors.textPrimary,
             border = BorderStroke(
                 1.dp,
-                if (isUser) colors.accent.copy(alpha = 0.35f) else colors.borderMuted
+                if (isUser) colors.accent.copy(alpha = 0.25f) else colors.borderMuted
             )
         ) {
-            Column(modifier = Modifier.padding(horizontal = 13.dp, vertical = 11.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                if (!isUser && showSpeaker && speaker.isNotBlank()) {
                     Text(
-                        text = if (isUser) "YOU" else speaker,
-                        modifier = Modifier.weight(1f),
-                        color = if (isUser) colors.accent else if (message.therapistName.equals("Roundtable", ignoreCase = true)) colors.accent else colors.textMuted,
-                        fontSize = 10.sp,
-                        lineHeight = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.2.sp
+                        text = speaker,
+                        color = colors.accent,
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp,
+                        fontWeight = FontWeight.SemiBold
                     )
-                    if (!isUser) {
-                        ListenIconButton(text = message.content)
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = "Copy",
-                            modifier = Modifier
-                                .clickable { onCopy() }
-                                .padding(horizontal = 4.dp, vertical = 2.dp),
-                            color = colors.textMuted,
-                            fontSize = 11.sp,
-                            lineHeight = 15.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
+                    Spacer(Modifier.height(3.dp))
                 }
-                Spacer(Modifier.height(5.dp))
                 if (isUser) {
                     Text(
                         text = message.content,
@@ -1150,6 +1117,26 @@ private fun MessageBubble(
                             }
                         }
                     )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        ListenIconButton(text = message.content)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "Copy",
+                            modifier = Modifier
+                                .clickable { onCopy() }
+                                .padding(horizontal = 6.dp, vertical = 4.dp),
+                            color = colors.textMuted,
+                            fontSize = 11.sp,
+                            lineHeight = 15.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
                 }
             }
         }
@@ -1161,7 +1148,7 @@ private fun TypingBubble(local: Boolean, label: String) {
     val colors = LocalSteadyColors.current
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(topStart = 6.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 20.dp),
             color = colors.bgElevated,
             contentColor = colors.textPrimary,
             border = BorderStroke(1.dp, colors.borderMuted)

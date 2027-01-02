@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import android.view.WindowManager
@@ -68,7 +69,9 @@ import com.steadyinthestorm.app.ai.THERAPIST_CALL_LOCAL
 import com.steadyinthestorm.app.ai.Therapist
 import com.steadyinthestorm.app.ai.buildSystemPrompt
 import com.steadyinthestorm.app.ui.AccentButton
+import com.steadyinthestorm.app.ui.DotMood
 import com.steadyinthestorm.app.ui.LocalSteadyColors
+import com.steadyinthestorm.app.ui.SteadyDot
 import com.steadyinthestorm.app.ui.juicyPress
 import com.steadyinthestorm.app.ui.rememberSteadyHaptics
 import com.steadyinthestorm.app.ui.rememberTtsController
@@ -227,7 +230,7 @@ fun TherapistCallOverlay(
         animationSpec = tween(900),
         label = "callOrb"
     )
-    val orbSize = if (keyboardOpen) 56.dp else 84.dp
+    val orbSize = if (keyboardOpen) 56.dp else 96.dp
 
     fun onOrbTap() {
         when (phase) {
@@ -268,21 +271,6 @@ fun TherapistCallOverlay(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "SPEAK TO THERAPIST",
-                            color = colors.accent,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "${therapist?.emoji ?: "🧭"} ${therapist?.name ?: "Steady"}",
-                            color = colors.textPrimary,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1
-                        )
-                    }
                     Surface(
                         modifier = Modifier
                             .clickable {
@@ -298,14 +286,22 @@ fun TherapistCallOverlay(
                     ) {
                         Text(
                             text = if (autoListen) "Hands-free" else "Manual",
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                             color = if (autoListen) colors.accent else colors.textMuted,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
+                    Spacer(Modifier.weight(1f))
                     Text(
-                        text = "End",
+                        text = "SPEAK TO THERAPIST",
+                        color = colors.accent,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.2.sp
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Surface(
                         modifier = Modifier
                             .clickable {
                                 active = false
@@ -313,19 +309,27 @@ fun TherapistCallOverlay(
                                 tts.stop()
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 onDismiss()
-                            }
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                        color = colors.accent,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                            },
+                        shape = CircleShape,
+                        color = colors.bgSubtle,
+                        contentColor = colors.accent,
+                        border = BorderStroke(1.dp, colors.borderMuted)
+                    ) {
+                        Text(
+                            text = "End",
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                            color = colors.accent,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
 
                 if (!keyboardOpen) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 4.dp),
+                            .padding(vertical = 6.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Box(
@@ -333,27 +337,20 @@ fun TherapistCallOverlay(
                                 .size(orbSize)
                                 .graphicsLayer(scaleX = orbScale, scaleY = orbScale)
                                 .juicyPress(onClick = { onOrbTap() })
-                                .clip(CircleShape)
-                                .background(colors.accentSoft),
-                            contentAlignment = Alignment.Center
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(orbSize * 0.62f)
-                                    .clip(CircleShape)
-                                    .background(colors.accent)
-                            ) {
-                                Icon(
-                                    imageVector = if (phase == CallPhase.SPEAKING) {
-                                        Icons.AutoMirrored.Outlined.VolumeUp
-                                    } else {
-                                        Icons.Outlined.Mic
-                                    },
-                                    contentDescription = "Talk to therapist",
-                                    tint = colors.onAccent,
-                                    modifier = Modifier.align(Alignment.Center).size(22.dp)
-                                )
-                            }
+                            SteadyDot(
+                                emoji = therapist?.emoji?.ifBlank { "🧭" } ?: "🧭",
+                                name = therapist?.name ?: "Steady",
+                                mood = when (phase) {
+                                    CallPhase.IDLE -> DotMood.IDLE
+                                    CallPhase.LISTENING -> DotMood.LISTENING
+                                    CallPhase.THINKING -> DotMood.THINKING
+                                    CallPhase.SPEAKING -> DotMood.SPEAKING
+                                },
+                                size = orbSize,
+                                showName = true,
+                                onClick = null
+                            )
                         }
                     }
                     Text(
@@ -479,16 +476,16 @@ fun TherapistCallOverlay(
 
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(50),
                     color = colors.bgElevated,
                     border = BorderStroke(1.dp, colors.borderMuted)
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                            .padding(start = 6.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         VoiceTextField(
                             value = typedText,
@@ -504,6 +501,7 @@ fun TherapistCallOverlay(
                                 .weight(1f)
                                 .heightIn(min = 48.dp),
                             singleLine = true,
+                            pill = true,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                             onImeAction = {
                                 val message = typedText
@@ -521,7 +519,7 @@ fun TherapistCallOverlay(
                             },
                             enabled = typedText.isNotBlank(),
                             modifier = Modifier.widthIn(min = 72.dp),
-                            minHeight = 48.dp
+                            minHeight = 46.dp
                         )
                     }
                 }

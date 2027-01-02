@@ -370,9 +370,12 @@ fun SteadyTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     trailingIcon: (@Composable () -> Unit)? = null,
-    textStyle: TextStyle? = null
+    textStyle: TextStyle? = null,
+    pill: Boolean = false
 ) {
     val colors = LocalSteadyColors.current
+    val shape = if (pill) RoundedCornerShape(50) else RoundedCornerShape(12.dp)
+    val container = if (pill) colors.bgElevated else colors.bgPrimary
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -387,17 +390,17 @@ fun SteadyTextField(
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         trailingIcon = trailingIcon,
-        shape = RoundedCornerShape(12.dp),
+        shape = shape,
         textStyle = (textStyle ?: MaterialTheme.typography.bodyMedium).copy(color = colors.textPrimary),
         colors = OutlinedTextFieldDefaults.colors(
             focusedTextColor = colors.textPrimary,
             unfocusedTextColor = colors.textPrimary,
-            focusedContainerColor = colors.bgPrimary,
-            unfocusedContainerColor = colors.bgPrimary,
-            disabledContainerColor = colors.bgPrimary,
+            focusedContainerColor = container,
+            unfocusedContainerColor = container,
+            disabledContainerColor = container,
             cursorColor = colors.accent,
-            focusedBorderColor = colors.accent,
-            unfocusedBorderColor = colors.border,
+            focusedBorderColor = if (pill) colors.borderMuted else colors.accent,
+            unfocusedBorderColor = if (pill) colors.borderMuted else colors.border,
             disabledBorderColor = colors.borderMuted,
             focusedPlaceholderColor = colors.textMuted,
             unfocusedPlaceholderColor = colors.textMuted
