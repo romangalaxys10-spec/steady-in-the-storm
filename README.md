@@ -10,7 +10,7 @@ A native Android app for conflict coaching. It helps a person stay steady and mo
 - **On-device small LLM.** Runs small models on the phone (SmolLM 135M, Qwen2.5 0.5B, TinyLlama 1.1B, Qwen2.5 1.5B, or a custom `.task` / `.litertlm` file). In this mode nothing is sent to the network.
 - **Six languages.** English, Russian, Hebrew, Arabic, Ukrainian and Georgian, with right-to-left layout for Hebrew and Arabic.
 - **Tools.** Tone Gate, One-Shot Fix, 24-Hour Freeze, Reply Lab, Steady Coach, SOS phrasebook, daily morning and evening loop.
-- **Therapist personas and Roundtable.** Five built-in therapists (Steady, Marcus, Mira, Noor, Elias) each carry their own role, description and persona prompt. Edit them or add your own. Turn on Roundtable to hear two or more therapists answer the same situation one after another, then read a single chair summary that pulls the panel into one plan.
+- **Therapist personas and Roundtable.** Five built-in therapists (Steady, Marcus, Mira, Noor, Elias) each carry their own role, description and persona prompt. Edit them or add your own. Every therapist shares a human-voice prompt layer distilled from public humanization skills, so replies sound like a grounded person rather than a manual. Turn on Roundtable to hear two or more therapists answer the same situation one after another, then read a single chair summary that pulls the panel into one plan.
 - **Self-building toolbox.** A growing library of ready-to-send replies, practical suggestions and if-then plans for likely upcoming situations. Add items by hand, tap Grow with AI for a batch, or let the app quietly add one useful item after a cloud chat when Auto Toolbox is on.
 - **Backup and restore.** Export everything (chats, messages, memories, saved guidance, therapists, toolbox, daily loop progress and settings) to a single JSON file on the phone, or push and pull it through a private GitHub or GitLab repository with a personal access token. Import previews the contents and offers merge or replace. Provider API keys are excluded unless you opt in, and remote tokens never leave the phone.
 
@@ -19,10 +19,10 @@ A native Android app for conflict coaching. It helps a person stay steady and mo
 Download the latest APK from the Releases page and open it on an Android 8.0 (API 26) or newer phone.
 
 - Package: `com.steadyinthestorm.app`
-- Version: 2.4.0 (version code 6)
-- Release APK: `dist/SteadyInTheStorm-v2.4.0.apk`
-- SHA-256 of `SteadyInTheStorm-v2.4.0.apk`:
-  `5d2b8c41ec4e32021617d60b4eac3c992a0c8aed9fcc07c7eb689adac6125aa6`
+- Version: 2.5.0 (version code 7)
+- Release APK: `dist/SteadyInTheStorm-v2.5.0.apk`
+- SHA-256 of `SteadyInTheStorm-v2.5.0.apk`:
+  `221caee3391d00533ab0d34d4a891f9a0447ca09c8faa6bad34127005a5b7b0b`
 
 ## Build
 
@@ -45,6 +45,7 @@ Release signing reads `signing/keystore.properties` (not included in this reposi
 - `app/src/main/java/com/steadyinthestorm/app/i18n/` — translation engine and language data
 - `app/src/main/java/com/steadyinthestorm/app/ui/` — Compose screens and components
 - `app/src/main/res/` — fonts, launcher icon, localized app name
+- `docs/HUMAN_VOICE.md` — humanization skill sources and the voice rules used by every therapist
 
 ## Privacy
 

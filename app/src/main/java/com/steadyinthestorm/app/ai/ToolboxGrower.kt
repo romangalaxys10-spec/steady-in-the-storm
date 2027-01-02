@@ -18,7 +18,7 @@ object ToolboxGrower {
     ): List<ToolboxItem> {
         val existing = withContext(Dispatchers.IO) { db.toolboxItems() }
         val context = buildContext(db, existing, extraContext, local = ai.isLocal)
-        val system = systemPrompt(ai, TOOLBOX_GROW_FEATURE, TOOLBOX_GROW_FEATURE_LOCAL, includeMemory = true)
+        val system = systemPrompt(ai, TOOLBOX_GROW_FEATURE, TOOLBOX_GROW_FEATURE_LOCAL, includeMemory = true, humanVoice = false)
         val reply = ai.generate(
             systemPrompt = system,
             messages = listOf(AiMessage("user", context)),
@@ -45,7 +45,7 @@ object ToolboxGrower {
             append("\n\nCoach: ").append(assistantText.trim().take(2200))
             append("\n\nReturn [] if nothing reusable is present, or a JSON array with one new item.")
         }
-        val system = systemPrompt(ai, TOOLBOX_AUTO_FEATURE, TOOLBOX_AUTO_FEATURE, includeMemory = false)
+        val system = systemPrompt(ai, TOOLBOX_AUTO_FEATURE, TOOLBOX_AUTO_FEATURE, includeMemory = false, humanVoice = false)
         val reply = ai.generate(
             systemPrompt = system,
             messages = listOf(AiMessage("user", context)),
