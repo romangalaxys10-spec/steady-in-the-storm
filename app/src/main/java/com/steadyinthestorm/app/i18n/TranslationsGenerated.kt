@@ -3706,6 +3706,7 @@ private val ruExtra: Map<String, String> = mapOf(
     "Hands-free" to "Без рук",
     "Copy transcript" to "Скопировать разговор",
     "Transcript copied" to "Разговор скопирован",
+    "Type a message..." to "Напишите сообщение...",
 )
 
 private val heExtra: Map<String, String> = mapOf(
@@ -3982,6 +3983,7 @@ private val heExtra: Map<String, String> = mapOf(
     "Hands-free" to "אוטומטי",
     "Copy transcript" to "העתק שיחה",
     "Transcript copied" to "השיחה הועתקה",
+    "Type a message..." to "כתוב הודעה...",
 )
 
 private val arExtra: Map<String, String> = mapOf(
@@ -4258,6 +4260,7 @@ private val arExtra: Map<String, String> = mapOf(
     "Hands-free" to "تلقائي",
     "Copy transcript" to "نسخ نص المكالمة",
     "Transcript copied" to "تم نسخ النص",
+    "Type a message..." to "اكتب رسالة...",
 )
 
 private val ukExtra: Map<String, String> = mapOf(
@@ -4534,6 +4537,7 @@ private val ukExtra: Map<String, String> = mapOf(
     "Hands-free" to "Авто",
     "Copy transcript" to "Скопіювати розмову",
     "Transcript copied" to "Розмову скопійовано",
+    "Type a message..." to "Напишіть повідомлення...",
 )
 
 private val kaExtra: Map<String, String> = mapOf(
@@ -4810,6 +4814,7 @@ private val kaExtra: Map<String, String> = mapOf(
     "Hands-free" to "ავტო",
     "Copy transcript" to "საუბრის კოპირება",
     "Transcript copied" to "საუბარი დაკოპირდა",
+    "Type a message..." to "დაწერე შეტყობინება...",
 )
 
 internal val translationsByLanguage: Map<String, Map<String, String>> = mapOf(

@@ -58,11 +58,13 @@ import com.steadyinthestorm.app.ai.THERAPIST_CALL_FEATURE
 import com.steadyinthestorm.app.ai.THERAPIST_CALL_LOCAL
 import com.steadyinthestorm.app.ai.Therapist
 import com.steadyinthestorm.app.ai.buildSystemPrompt
+import com.steadyinthestorm.app.ui.AccentButton
 import com.steadyinthestorm.app.ui.LocalSteadyColors
 import com.steadyinthestorm.app.ui.SecondaryButton
 import com.steadyinthestorm.app.ui.rememberSteadyHaptics
 import com.steadyinthestorm.app.ui.rememberTtsController
 import com.steadyinthestorm.app.ui.rememberVoiceInput
+import com.steadyinthestorm.app.ui.VoiceTextField
 import com.steadyinthestorm.app.ui.copyToClipboard
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -98,6 +100,7 @@ fun TherapistCallOverlay(
     var phase by remember { mutableStateOf(CallPhase.IDLE) }
     var autoListen by remember { mutableStateOf(true) }
     var turns by remember { mutableStateOf<List<CallTurn>>(emptyList()) }
+    var typedText by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
 
     val userSpeechHandler = remember { mutableStateOf<(String) -> Unit>({}) }
@@ -380,6 +383,42 @@ fun TherapistCallOverlay(
                             }
                         }
                     }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    VoiceTextField(
+                        value = typedText,
+                        onValueChange = { value ->
+                            typedText = value
+                            if (value.isNotBlank() && phase == CallPhase.LISTENING) {
+                                voice.stop()
+                                phase = CallPhase.IDLE
+                            }
+                        },
+                        placeholder = "Type a message...",
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 52.dp),
+                        singleLine = false,
+                        minLines = 1,
+                        maxLines = 3,
+                        onStatus = onToast
+                    )
+                    AccentButton(
+                        text = "Send",
+                        onClick = {
+                            val message = typedText
+                            typedText = ""
+                            sendUserText(message)
+                        },
+                        enabled = typedText.isNotBlank(),
+                        modifier = Modifier.weight(0.42f),
+                        minHeight = 52.dp
+                    )
                 }
 
                 Row(

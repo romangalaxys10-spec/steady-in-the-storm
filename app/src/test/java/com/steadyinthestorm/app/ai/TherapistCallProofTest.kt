@@ -64,5 +64,7 @@ class TherapistCallProofTest {
         assertTrue(coach.contains("Speak to Therapist"))
         assertTrue(overlay.contains("rememberVoiceInput("))
         assertTrue(overlay.contains("tts.speak(reply)"))
+        assertTrue(overlay.contains("VoiceTextField("))
+        assertTrue(overlay.contains("Type a message..."))
     }
 }

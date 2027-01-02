@@ -68,7 +68,8 @@ class DailyLoopTranslationProofTest {
         "SPEAK TO THERAPIST",
         "Listening...",
         "Hands-free: on",
-        "Copy transcript"
+        "Copy transcript",
+        "Type a message..."
     )
 
     @Test
