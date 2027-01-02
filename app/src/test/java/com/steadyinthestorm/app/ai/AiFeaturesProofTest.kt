@@ -38,7 +38,7 @@ class AiFeaturesProofTest {
                     therapist = therapist
                 )
                 assertTrue("Missing persona for ${therapist.name}", prompt.contains("You are ${therapist.name}"))
-                assertTrue("Missing human voice rule", prompt.contains("Sound like a real person who knows this user"))
+                assertTrue("Missing human voice rule", prompt.contains("Write like a real person who knows this user"))
                 assertTrue("Missing safety foundation", prompt.contains("contact local emergency services"))
                 assertTrue("Missing memory", prompt.contains("Late-night criticism"))
                 assertTrue("Missing language", prompt.contains("Reply language: English"))
