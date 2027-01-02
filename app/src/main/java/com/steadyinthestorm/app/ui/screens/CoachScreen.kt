@@ -3,7 +3,6 @@ package com.steadyinthestorm.app.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -49,7 +48,7 @@ import com.steadyinthestorm.app.ui.AccentButton
 import com.steadyinthestorm.app.ui.AiMarkdown
 import com.steadyinthestorm.app.ui.BodyText
 import com.steadyinthestorm.app.ui.EditorialTitle
-import com.steadyinthestorm.app.ui.InfoBox
+import com.steadyinthestorm.app.ui.FadingHorizontalRow
 import com.steadyinthestorm.app.ui.LocalSteadyColors
 import com.steadyinthestorm.app.ui.SecondaryButton
 import com.steadyinthestorm.app.ui.SectionLabel
@@ -229,10 +228,7 @@ private fun CoachTopBar(
             }
         }
         Spacer(Modifier.height(12.dp))
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+        FadingHorizontalRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             coachTabs.forEach { (id, label) ->
@@ -247,9 +243,9 @@ private fun CoachTopBar(
                 ) {
                     Text(
                         text = label,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp,
+                        modifier = Modifier.padding(horizontal = 15.dp, vertical = 12.dp),
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1
                     )
@@ -279,84 +275,44 @@ private fun CoachGate(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(horizontal = 16.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        SteadyCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(24.dp)) {
-            SectionLabel("AI Conflict Coach")
-            Spacer(Modifier.height(6.dp))
-            EditorialTitle(
-                text = if (aiEnabled) "One step from AI coaching" else "AI mode is off",
-                size = 27.sp,
-                lineHeight = 33.sp
-            )
-            Spacer(Modifier.height(10.dp))
-            BodyText(
-                text = if (aiEnabled) {
-                    "AI mode is on, but no ready provider and model are selected yet. Add a provider key, choose a downloaded model, or use a local server."
-                } else {
-                    "All core tools work without AI. Turn AI on when you want a coach that remembers your context and helps you plan, respond and debrief."
-                },
-                size = 14.sp,
-                lineHeight = 21.sp
-            )
-            Spacer(Modifier.height(14.dp))
-            InfoBox(label = "Current setup", text = "$aiStatusTitle\n$aiStatusDetail")
-            Spacer(Modifier.height(16.dp))
-            AccentButton(
-                text = if (aiEnabled) "Finish AI setup" else "Open AI & Models",
-                onClick = onOpenAiSetup,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(8.dp))
-            SecondaryButton(
-                text = "Open built-in Memory",
-                onClick = onOpenMemory,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-
-        SteadyCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(24.dp)) {
-            SectionLabel("AI-Powered Mode")
-            Spacer(Modifier.height(6.dp))
-            EditorialTitle("Help in the moments that matter", size = 21.sp, lineHeight = 27.sp)
-            Spacer(Modifier.height(12.dp))
-            GateFeature("Coach chat", "Talk through a conflict with continuity and your saved memory.")
-            GateFeature("Quick SOS", "Get a five-step plan and exact words for right now.")
-            GateFeature("Reply Lab", "Turn a hostile message into a calm BIFF reply, in English or Russian.")
-            GateFeature("Debrief", "See the loop, where a rule slipped, and your better next move.")
-            GateFeature("Morning plan & evening review", "Personalised if-then plans and a compassionate review of your audit.")
-            Spacer(Modifier.height(10.dp))
-            Text(
-                text = "Without AI, everything else still works offline: Field Guide, SOS breath and freeze timers, phrasebook, Daily Loop and built-in memory.",
-                color = colors.textMuted,
-                fontSize = 13.sp,
-                lineHeight = 19.sp
-            )
-        }
-    }
-}
-
-@Composable
-private fun GateFeature(title: String, text: String) {
-    val colors = LocalSteadyColors.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 5.dp),
-        verticalAlignment = Alignment.Top
-    ) {
-        Text(
-            text = "•",
-            modifier = Modifier.width(16.dp),
-            color = colors.accent,
-            fontSize = 15.sp,
-            lineHeight = 21.sp,
-            fontWeight = FontWeight.Bold
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, color = colors.textPrimary, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
-            Text(text = text, color = colors.textSecondary, fontSize = 13.sp, lineHeight = 19.sp)
+        SteadyCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(20.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SectionLabel("AI Conflict Coach")
+                EditorialTitle(
+                    text = if (aiEnabled) "One step to turn AI on" else "Turn on AI coaching",
+                    size = 25.sp,
+                    lineHeight = 31.sp
+                )
+                BodyText(
+                    text = if (aiEnabled) {
+                        "Pick a provider and a model. Then the coach can talk with you."
+                    } else {
+                        "Pick a provider and a model. Everything else already works offline."
+                    },
+                    size = 14.sp,
+                    lineHeight = 21.sp
+                )
+                AccentButton(
+                    text = if (aiEnabled) "Finish AI setup" else "Set up AI",
+                    onClick = onOpenAiSetup,
+                    modifier = Modifier.fillMaxWidth(),
+                    minHeight = 54.dp
+                )
+                SecondaryButton(
+                    text = "Open built-in Memory",
+                    onClick = onOpenMemory,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    text = aiStatusTitle,
+                    color = colors.textMuted,
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp
+                )
+            }
         }
     }
 }
@@ -398,10 +354,8 @@ internal fun ChoiceChips(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalSteadyColors.current
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
+    FadingHorizontalRow(
+        modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         options.forEach { (value, label) ->
@@ -415,9 +369,9 @@ internal fun ChoiceChips(
             ) {
                 Text(
                     text = label,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
+                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 12.dp),
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1
                 )

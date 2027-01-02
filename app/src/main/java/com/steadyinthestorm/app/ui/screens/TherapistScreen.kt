@@ -60,6 +60,7 @@ fun TherapistScreen(
     val colors = LocalSteadyColors.current
     var editing by remember { mutableStateOf<Therapist?>(null) }
     var adding by remember { mutableStateOf(false) }
+    var showHow by remember { mutableStateOf(false) }
 
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
@@ -76,38 +77,47 @@ fun TherapistScreen(
                 EditorialTitle("Your therapists", size = 24.sp, lineHeight = 30.sp)
                 Spacer(Modifier.height(8.dp))
                 BodyText(
-                    text = "Each therapist has their own role, description and private system prompt. Pick one for coaching, or turn on Roundtable and let two or more answer the same situation before a chair integrates their advice.",
+                    text = "Pick one voice, or let a panel answer together.",
                     size = 14.sp,
                     lineHeight = 21.sp
                 )
-                Spacer(Modifier.height(12.dp))
-                InfoBox(
-                    label = "How personas work",
-                    text = "The persona prompt sits on top of the shared Steady framework, safety rules and saved memory. You can edit any therapist or add your own. Personas are saved only on this phone until you export a backup."
-                )
-                Spacer(Modifier.height(14.dp))
-                Row(
+                Spacer(Modifier.height(10.dp))
+                AccentButton(
+                    text = "+ Add therapist",
+                    onClick = {
+                        editing = null
+                        adding = true
+                    },
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    AccentButton(
-                        text = "Add therapist",
-                        onClick = {
-                            editing = null
-                            adding = true
-                        },
-                        modifier = Modifier.weight(1f)
+                    minHeight = 52.dp
+                )
+                Text(
+                    text = if (showHow) "Hide details" else "How personas work",
+                    modifier = Modifier
+                        .clickable { showHow = !showHow }
+                        .padding(vertical = 4.dp),
+                    color = colors.textMuted,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                if (showHow) {
+                    InfoBox(
+                        label = "How personas work",
+                        text = "Each therapist adds their own tone and method on top of the shared safety rules and memory. Saved only on this phone until you export a backup."
                     )
-                    if (editing == null && !adding) {
-                        SecondaryButton(
-                            text = "Reset defaults",
-                            onClick = {
+                }
+                if (editing == null && !adding) {
+                    Text(
+                        text = "Reset default therapists",
+                        modifier = Modifier
+                            .clickable {
                                 defaultTherapists.forEach { onSaveTherapist(it) }
                                 onToast("Default therapists restored")
                             }
-                        )
-                    }
+                            .padding(vertical = 6.dp),
+                        color = colors.textMuted,
+                        fontSize = 12.sp
+                    )
                 }
             }
 
@@ -296,12 +306,6 @@ fun TherapistScreen(
                                 )
                             }
                             Spacer(Modifier.height(8.dp))
-                            Text(
-                                text = if (therapist.prompt.isBlank()) "No persona prompt" else "Persona prompt: ${therapist.prompt.take(140)}${if (therapist.prompt.length > 140) "…" else ""}",
-                                color = colors.textMuted,
-                                fontSize = 11.sp,
-                                lineHeight = 16.sp
-                            )
                         }
                     }
                     Spacer(Modifier.height(12.dp))
@@ -362,6 +366,7 @@ private fun TherapistEditorCard(
     var role by remember(initial?.id) { mutableStateOf(initial?.role ?: "") }
     var description by remember(initial?.id) { mutableStateOf(initial?.description ?: "") }
     var prompt by remember(initial?.id) { mutableStateOf(initial?.prompt ?: "") }
+    var error by remember { mutableStateOf<String?>(null) }
 
     SteadyCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(20.dp)) {
         SectionLabel(if (initial == null) "New therapist" else "Edit therapist")
@@ -432,8 +437,10 @@ private fun TherapistEditorCard(
                         val cleanName = name.trim()
                         val cleanRole = role.trim()
                         if (cleanName.isBlank() || cleanRole.isBlank()) {
+                            error = "Add both a name and a short role."
                             return@AccentButton
                         }
+                        error = null
                         onSave(
                             Therapist(
                                 id = initial?.id ?: "th-${System.currentTimeMillis()}",
@@ -447,12 +454,19 @@ private fun TherapistEditorCard(
                             )
                         )
                     },
-                    enabled = name.isNotBlank() && role.isNotBlank(),
                     modifier = Modifier.weight(1f)
                 )
                 SecondaryButton(
                     text = "Cancel",
                     onClick = onCancel
+                )
+            }
+            error?.let { message ->
+                Text(
+                    text = message,
+                    color = colors.accent,
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp
                 )
             }
         }

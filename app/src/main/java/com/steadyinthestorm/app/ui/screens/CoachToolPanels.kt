@@ -84,6 +84,7 @@ internal fun QuickSosPanel(
     var situation by remember { mutableStateOf("") }
     var need by remember { mutableStateOf(sosNeeds.first()) }
     var partnerWords by remember { mutableStateOf("") }
+    var showDetails by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var result by remember { mutableStateOf<String?>(null) }
@@ -135,9 +136,9 @@ internal fun QuickSosPanel(
             EditorialTitle("What do I do right now?", size = 23.sp, lineHeight = 29.sp)
             Spacer(Modifier.height(7.dp))
             BodyText(
-                text = "Describe the moment. Steady gives you a short plan and exact words, using the four rules and your saved memory. A plan is saved automatically.",
-                size = 13.sp,
-                lineHeight = 20.sp
+                text = "Describe the moment. Get a short plan and exact words.",
+                size = 14.sp,
+                lineHeight = 21.sp
             )
         }
 
@@ -148,27 +149,35 @@ internal fun QuickSosPanel(
                     SteadyTextField(
                         value = situation,
                         onValueChange = { situation = it },
-                        placeholder = "Example: She just called me selfish and walked out of the room.",
+                        placeholder = "Example: They just called me selfish and walked out.",
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = false,
                         minLines = 3,
                         maxLines = 6
                     )
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    CoachFieldLabel("What do you need most?")
-                    CoachSelectField(selected = need, options = sosNeeds, onSelect = { need = it })
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    CoachFieldLabel("Their exact words (optional)")
-                    SteadyTextField(
-                        value = partnerWords,
-                        onValueChange = { partnerWords = it },
-                        placeholder = "Paste or retype what they said",
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = false,
-                        minLines = 2,
-                        maxLines = 4
+                if (showDetails) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        CoachFieldLabel("What do you need most?")
+                        CoachSelectField(selected = need, options = sosNeeds, onSelect = { need = it })
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        CoachFieldLabel("Their exact words (optional)")
+                        SteadyTextField(
+                            value = partnerWords,
+                            onValueChange = { partnerWords = it },
+                            placeholder = "Paste or retype what they said",
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = false,
+                            minLines = 2,
+                            maxLines = 4
+                        )
+                    }
+                } else {
+                    SecondaryButton(
+                        text = "Add details (optional)",
+                        onClick = { showDetails = true },
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
                 AccentButton(
@@ -177,14 +186,6 @@ internal fun QuickSosPanel(
                     enabled = !loading && situation.isNotBlank(),
                     modifier = Modifier.fillMaxWidth()
                 )
-                if (ai.isLocal) {
-                    Text(
-                        text = "On-device model: keep the description short for faster answers.",
-                        color = LocalSteadyColors.current.textMuted,
-                        fontSize = 11.sp,
-                        lineHeight = 16.sp
-                    )
-                }
             }
         }
 
@@ -251,6 +252,7 @@ internal fun ReplyLabPanel(
     var contextText by remember { mutableStateOf("") }
     var goal by remember { mutableStateOf(replyGoals.first()) }
     var language by remember(ai.outputLanguage) { mutableStateOf(ai.outputLanguage) }
+    var showDetails by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var result by remember { mutableStateOf<String?>(null) }
@@ -302,9 +304,9 @@ internal fun ReplyLabPanel(
             EditorialTitle("Reply Lab", size = 23.sp, lineHeight = 29.sp)
             Spacer(Modifier.height(7.dp))
             BodyText(
-                text = "Paste their message. Steady writes a calm, brief reply that holds your boundary without JADE, then shows what to avoid. You can copy it or save it to your phrasebook.",
-                size = 13.sp,
-                lineHeight = 20.sp
+                text = "Paste their message. Get a calm, brief reply that holds your boundary.",
+                size = 14.sp,
+                lineHeight = 21.sp
             )
         }
 
@@ -322,28 +324,36 @@ internal fun ReplyLabPanel(
                         maxLines = 7
                     )
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    CoachFieldLabel("Context (optional)")
-                    SteadyTextField(
-                        value = contextText,
-                        onValueChange = { contextText = it },
-                        placeholder = "What happened just before this?",
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = false,
-                        minLines = 2,
-                        maxLines = 4
-                    )
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    CoachFieldLabel("What is your goal?")
-                    CoachSelectField(selected = goal, options = replyGoals, onSelect = { goal = it })
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    CoachFieldLabel("Reply language")
-                    ChoiceChips(
-                        options = AppLanguage.all.map { it.code to it.nativeName },
-                        selected = language,
-                        onSelect = { language = it }
+                if (showDetails) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        CoachFieldLabel("Context (optional)")
+                        SteadyTextField(
+                            value = contextText,
+                            onValueChange = { contextText = it },
+                            placeholder = "What happened just before this?",
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = false,
+                            minLines = 2,
+                            maxLines = 4
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        CoachFieldLabel("What is your goal?")
+                        CoachSelectField(selected = goal, options = replyGoals, onSelect = { goal = it })
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        CoachFieldLabel("Reply language")
+                        ChoiceChips(
+                            options = AppLanguage.all.map { it.code to it.nativeName },
+                            selected = language,
+                            onSelect = { language = it }
+                        )
+                    }
+                } else {
+                    SecondaryButton(
+                        text = "Add details (optional)",
+                        onClick = { showDetails = true },
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
                 AccentButton(
@@ -409,6 +419,7 @@ internal fun DebriefPanel(
     var error by remember { mutableStateOf<String?>(null) }
     var result by remember { mutableStateOf<String?>(null) }
     var memoryNote by remember { mutableStateOf<String?>(null) }
+    var showDetails by remember { mutableStateOf(false) }
 
     val run: () -> Unit = run@{
         if (loading) return@run
@@ -474,48 +485,56 @@ internal fun DebriefPanel(
             EditorialTitle("Conflict Debrief", size = 23.sp, lineHeight = 29.sp)
             Spacer(Modifier.height(7.dp))
             BodyText(
-                text = "Walk through what happened without self-judgment. Steady shows the loop, where a rule slipped, and your better next move. If Auto-memory is on, one durable insight is saved to memory.",
-                size = 13.sp,
-                lineHeight = 20.sp
+                text = "See the loop and your better next move. No self-judgment.",
+                size = 14.sp,
+                lineHeight = 21.sp
             )
         }
 
         SteadyCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(18.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    CoachFieldLabel("What happened? (facts, not judgments)")
+                    CoachFieldLabel("What happened?")
                     SteadyTextField(
                         value = what,
                         onValueChange = { what = it },
-                        placeholder = "Example: I came home late. She said I never care. I explained for ten minutes.",
+                        placeholder = "Just the facts. Example: I came home late, they said I never care.",
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = false,
-                        minLines = 4,
-                        maxLines = 9
+                        minLines = 3,
+                        maxLines = 7
                     )
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    CoachFieldLabel("How did you react? What did you want to do?")
-                    SteadyTextField(
-                        value = reaction,
-                        onValueChange = { reaction = it },
-                        placeholder = "What you said or did, and what you held back",
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = false,
-                        minLines = 2,
-                        maxLines = 5
-                    )
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    CoachFieldLabel("How did it end? (optional)")
-                    SteadyTextField(
-                        value = outcome,
-                        onValueChange = { outcome = it },
-                        placeholder = "What happened next?",
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = false,
-                        minLines = 2,
-                        maxLines = 4
+                if (showDetails) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        CoachFieldLabel("How did you react?")
+                        SteadyTextField(
+                            value = reaction,
+                            onValueChange = { reaction = it },
+                            placeholder = "What you said or did, and what you held back",
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = false,
+                            minLines = 2,
+                            maxLines = 5
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        CoachFieldLabel("How did it end? (optional)")
+                        SteadyTextField(
+                            value = outcome,
+                            onValueChange = { outcome = it },
+                            placeholder = "What happened next?",
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = false,
+                            minLines = 2,
+                            maxLines = 4
+                        )
+                    }
+                } else {
+                    SecondaryButton(
+                        text = "Add details (optional)",
+                        onClick = { showDetails = true },
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
                 AccentButton(

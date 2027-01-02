@@ -101,8 +101,33 @@ fun SosScreen(
                 .fillMaxWidth()
                 .widthIn(max = 1080.dp)
                 .padding(horizontal = 16.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        if (ai != null) onOpenCoachSection(COACH_SOS) else onOpenAiSetup()
+                    },
+                shape = RoundedCornerShape(16.dp),
+                color = LocalSteadyColors.current.accent,
+                contentColor = LocalSteadyColors.current.onAccent
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = if (ai != null) "Get a plan now" else "Set up AI help",
+                        fontSize = 18.sp,
+                        lineHeight = 24.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(text = "→", translate = false, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 if (maxWidth >= 720.dp) {
                     Row(
@@ -147,13 +172,6 @@ fun SosScreen(
                 }
             }
 
-            AiSosCard(
-                ai = ai,
-                aiEnabled = aiEnabled,
-                onOpenCoachSection = onOpenCoachSection,
-                onOpenAiSetup = onOpenAiSetup
-            )
-
             PhrasebookCard(
                 langMode = langMode,
                 scripts = Defaults.scripts + customScripts,
@@ -165,81 +183,6 @@ fun SosScreen(
             )
         }
     }
-}
-
-@Composable
-private fun AiSosCard(
-    ai: AiExecutor?,
-    aiEnabled: Boolean,
-    onOpenCoachSection: (String) -> Unit,
-    onOpenAiSetup: () -> Unit
-) {
-    val colors = LocalSteadyColors.current
-    SteadyCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(24.dp)) {
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val wide = maxWidth >= 640.dp
-            if (wide) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(20.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        AiSosCopy(ai = ai, aiEnabled = aiEnabled)
-                    }
-                    AccentButton(
-                        text = if (ai != null) "Open Quick SOS Coach" else "Set up AI",
-                        onClick = {
-                            if (ai != null) onOpenCoachSection(COACH_SOS) else onOpenAiSetup()
-                        }
-                    )
-                }
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    AiSosCopy(ai = ai, aiEnabled = aiEnabled)
-                    AccentButton(
-                        text = if (ai != null) "Open Quick SOS Coach" else "Set up AI",
-                        onClick = {
-                            if (ai != null) onOpenCoachSection(COACH_SOS) else onOpenAiSetup()
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-        }
-        if (ai == null) {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = "The timers and phrasebook above still work without AI.",
-                color = colors.textMuted,
-                fontSize = 11.sp,
-                lineHeight = 16.sp
-            )
-        }
-    }
-}
-
-@Composable
-private fun AiSosCopy(ai: AiExecutor?, aiEnabled: Boolean) {
-    val colors = LocalSteadyColors.current
-    SectionLabel("AI SOS Coach")
-    Spacer(Modifier.height(4.dp))
-    EditorialTitle(
-        text = if (ai != null) "Need words for right now?" else if (aiEnabled) "AI is on, but no model is ready" else "A quick plan for the hardest minute",
-        size = 20.sp,
-        lineHeight = 26.sp
-    )
-    Spacer(Modifier.height(5.dp))
-    BodyText(
-        text = if (ai != null) {
-            "Describe the moment and get a five-step plan: regulate now, what is in your control, exact words, what not to do, and your next 30 minutes. Your saved memory is used when it helps."
-        } else {
-            "Turn on AI mode and choose a provider or an on-device model to get a quick plan and exact words for this moment."
-        },
-        color = colors.textSecondary,
-        size = 13.sp,
-        lineHeight = 20.sp
-    )
 }
 
 @Composable
@@ -532,6 +475,7 @@ private fun PhrasebookCard(
     var label by remember { mutableStateOf("") }
     var english by remember { mutableStateOf("") }
     var russian by remember { mutableStateOf("") }
+    var showAddForm by remember { mutableStateOf(false) }
 
     SteadyCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(24.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -571,20 +515,13 @@ private fun PhrasebookCard(
                 }
             }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(colors.borderMuted)
+            SecondaryButton(
+                text = if (showAddForm) "Close add form" else "+ Add your own line",
+                onClick = { showAddForm = !showAddForm },
+                modifier = Modifier.fillMaxWidth()
             )
 
-            Text(
-                text = "Add Custom Script",
-                color = colors.textPrimary,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold
-            )
-
+            if (showAddForm) {
             val submit = {
                 if (label.isBlank() || english.isBlank()) {
                     onToast("Add a label and an English script")
@@ -658,6 +595,7 @@ private fun PhrasebookCard(
                         )
                     }
                 }
+            }
             }
         }
     }

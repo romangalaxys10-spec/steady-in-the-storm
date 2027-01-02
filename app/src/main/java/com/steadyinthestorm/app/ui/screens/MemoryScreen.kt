@@ -66,6 +66,8 @@ fun MemoryScreen(
     var category by remember { mutableStateOf(memoryCategories.first()) }
     var content by remember { mutableStateOf("") }
     var showClearDialog by remember { mutableStateOf(false) }
+    var showWhy by remember { mutableStateOf(false) }
+    var showCategory by remember { mutableStateOf(false) }
     val pinnedCount = memories.count { it.pinned }
 
     Box(
@@ -84,14 +86,8 @@ fun MemoryScreen(
             SteadyCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(24.dp)) {
                 SectionLabel("Built-in Memory")
                 Spacer(Modifier.height(5.dp))
-                EditorialTitle("What Steady remembers about you", size = 26.sp, lineHeight = 32.sp)
-                Spacer(Modifier.height(8.dp))
-                BodyText(
-                    text = "Your private memory lives in this app on this phone. It stays with you when you switch AI providers or turn AI off. In AI mode, relevant memories are added to the prompt so the coach knows your context.",
-                    size = 14.sp,
-                    lineHeight = 21.sp
-                )
-                Spacer(Modifier.height(10.dp))
+                EditorialTitle("What Steady remembers", size = 26.sp, lineHeight = 32.sp)
+                Spacer(Modifier.height(6.dp))
                 Text(
                     text = "${memories.size} memories · $pinnedCount pinned · stored on this phone",
                     color = colors.accent,
@@ -99,86 +95,64 @@ fun MemoryScreen(
                     lineHeight = 18.sp,
                     fontWeight = FontWeight.SemiBold
                 )
+                Text(
+                    text = if (showWhy) "Hide details" else "How memory works",
+                    modifier = Modifier
+                        .clickable { showWhy = !showWhy }
+                        .padding(vertical = 4.dp),
+                    color = colors.textMuted,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                if (showWhy) {
+                    BodyText(
+                        text = "Private memory lives on this phone. It stays when you change AI providers or turn AI off. In AI mode, relevant memories are added to the prompt.",
+                        size = 13.sp,
+                        lineHeight = 20.sp
+                    )
+                }
             }
 
             SteadyCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(20.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     EditorialTitle("Add a memory", size = 19.sp, lineHeight = 25.sp)
-                    BodyText(
-                        text = "Write short, durable facts. Good examples: what helps you calm down, a recurring trigger, a boundary you want to keep, or a pattern you noticed.",
-                        color = colors.textMuted,
-                        size = 12.sp,
-                        lineHeight = 18.sp
+                    SteadyTextField(
+                        value = content,
+                        onValueChange = { content = it },
+                        placeholder = "A trigger, boundary, or pattern you want to keep...",
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = false,
+                        minLines = 2,
+                        maxLines = 5
                     )
-                    BoxWithConstraints(Modifier.fillMaxWidth()) {
-                        if (maxWidth >= 680.dp) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalAlignment = Alignment.Top
-                            ) {
-                                CoachSelectField(
-                                    selected = category,
-                                    options = memoryCategories,
-                                    onSelect = { category = it },
-                                    modifier = Modifier.weight(0.9f)
-                                )
-                                SteadyTextField(
-                                    value = content,
-                                    onValueChange = { content = it },
-                                    placeholder = "A trigger, preference, boundary or important fact...",
-                                    modifier = Modifier.weight(2f),
-                                    singleLine = false,
-                                    minLines = 2,
-                                    maxLines = 4
-                                )
-                                AccentButton(
-                                    text = "Add",
-                                    onClick = {
-                                        if (content.isBlank()) {
-                                            onToast("Write a memory first")
-                                        } else {
-                                            onAddMemory(category, content.trim())
-                                            content = ""
-                                            onToast("Memory saved")
-                                        }
-                                    },
-                                    enabled = content.isNotBlank(),
-                                    modifier = Modifier.width(96.dp)
-                                )
+                    AccentButton(
+                        text = "Save memory",
+                        onClick = {
+                            if (content.isNotBlank()) {
+                                onAddMemory(category, content.trim())
+                                content = ""
+                                onToast("Memory saved")
                             }
-                        } else {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                CoachSelectField(
-                                    selected = category,
-                                    options = memoryCategories,
-                                    onSelect = { category = it }
-                                )
-                                SteadyTextField(
-                                    value = content,
-                                    onValueChange = { content = it },
-                                    placeholder = "A trigger, preference, boundary or important fact...",
-                                    modifier = Modifier.fillMaxWidth(),
-                                    singleLine = false,
-                                    minLines = 2,
-                                    maxLines = 5
-                                )
-                                AccentButton(
-                                    text = "Add to Memory",
-                                    onClick = {
-                                        if (content.isBlank()) {
-                                            onToast("Write a memory first")
-                                        } else {
-                                            onAddMemory(category, content.trim())
-                                            content = ""
-                                            onToast("Memory saved")
-                                        }
-                                    },
-                                    enabled = content.isNotBlank(),
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
-                        }
+                        },
+                        enabled = content.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth(),
+                        minHeight = 52.dp
+                    )
+                    Text(
+                        text = if (showCategory) "Hide category" else "Choose category · $category",
+                        modifier = Modifier
+                            .clickable { showCategory = !showCategory }
+                            .padding(vertical = 4.dp),
+                        color = colors.textMuted,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    if (showCategory) {
+                        CoachSelectField(
+                            selected = category,
+                            options = memoryCategories,
+                            onSelect = { category = it }
+                        )
                     }
                 }
             }
@@ -320,6 +294,7 @@ private fun MemoryCard(
 ) {
     val colors = LocalSteadyColors.current
     var editing by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
     var editCategory by remember(memory.id) { mutableStateOf(memory.category) }
     var editContent by remember(memory.id) { mutableStateOf(memory.content) }
 
@@ -345,9 +320,9 @@ private fun MemoryCard(
                 text = if (memory.pinned) "Pinned" else "Pin",
                 modifier = Modifier
                     .clickable { onTogglePin() }
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                    .padding(horizontal = 8.dp, vertical = 10.dp),
                 color = if (memory.pinned) colors.accent else colors.textMuted,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold
             )
             if (!editing) {
@@ -355,21 +330,41 @@ private fun MemoryCard(
                     text = "Edit",
                     modifier = Modifier
                         .clickable { editing = true }
-                        .padding(horizontal = 6.dp, vertical = 6.dp),
+                        .padding(horizontal = 8.dp, vertical = 10.dp),
                     color = colors.textSecondary,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Medium
                 )
             }
-            Text(
-                text = "Delete",
-                modifier = Modifier
-                    .clickable { onDelete() }
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
-                color = colors.textMuted,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium
-            )
+            if (confirmDelete) {
+                Text(
+                    text = "Delete?",
+                    modifier = Modifier
+                        .clickable { onDelete() }
+                        .padding(horizontal = 8.dp, vertical = 10.dp),
+                    color = colors.accent,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "No",
+                    modifier = Modifier
+                        .clickable { confirmDelete = false }
+                        .padding(horizontal = 6.dp, vertical = 10.dp),
+                    color = colors.textMuted,
+                    fontSize = 12.sp
+                )
+            } else {
+                Text(
+                    text = "Delete",
+                    modifier = Modifier
+                        .clickable { confirmDelete = true }
+                        .padding(horizontal = 8.dp, vertical = 10.dp),
+                    color = colors.textMuted,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
         }
         Spacer(Modifier.height(8.dp))
         if (editing) {

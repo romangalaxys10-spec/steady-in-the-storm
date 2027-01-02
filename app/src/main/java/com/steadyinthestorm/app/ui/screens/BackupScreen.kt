@@ -92,6 +92,8 @@ fun BackupScreen(
     var message by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var pendingImport by remember { mutableStateOf<PendingImport?>(null) }
+    var showBackupInfo by remember { mutableStateOf(false) }
+    var showBackupOptions by remember { mutableStateOf(false) }
 
     var showRemoteForm by remember { mutableStateOf(false) }
     var editingRemoteId by remember { mutableStateOf<String?>(null) }
@@ -232,15 +234,25 @@ fun BackupScreen(
                 EditorialTitle("Backup & restore", size = 24.sp, lineHeight = 30.sp)
                 Spacer(Modifier.height(8.dp))
                 BodyText(
-                    text = "Save your chats, memories, saved guidance, therapists, toolbox, daily loop progress and settings into one file. Restore it on this phone or a new one, locally or through a private GitHub or GitLab repository.",
+                    text = "One file saves everything on this phone.",
                     size = 14.sp,
                     lineHeight = 21.sp
                 )
-                Spacer(Modifier.height(12.dp))
-                InfoBox(
-                    label = "What is included",
-                    text = "Conversations and messages, memories, saved insights, therapists and their prompts, toolbox items, theme, language, custom scripts, audits, morning plans and AI provider settings."
+                Text(
+                    text = if (showBackupInfo) "Hide what's included" else "What's included?",
+                    modifier = Modifier
+                        .clickable { showBackupInfo = !showBackupInfo }
+                        .padding(vertical = 4.dp),
+                    color = colors.textMuted,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
+                if (showBackupInfo) {
+                    InfoBox(
+                        label = "What is included",
+                        text = "Chats, memories, saved guidance, therapists, toolbox, daily loop progress and AI provider settings."
+                    )
+                }
             }
 
             if (busy != null) {
@@ -280,22 +292,8 @@ fun BackupScreen(
             SteadyCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(20.dp)) {
                 SectionLabel("On This Device")
                 Spacer(Modifier.height(5.dp))
-                EditorialTitle("Local backup file", size = 21.sp, lineHeight = 27.sp)
-                Spacer(Modifier.height(8.dp))
-                BodyText(
-                    text = "Export a single JSON file to a folder you choose, or import a backup file from storage. Nothing leaves your phone unless you choose a remote repository below.",
-                    size = 13.sp,
-                    lineHeight = 20.sp
-                )
-                Spacer(Modifier.height(12.dp))
-                ApiKeyToggleRow(
-                    checked = includeApiKeys,
-                    onToggle = {
-                        includeApiKeys = !includeApiKeys
-                        remoteStore.includeApiKeys = includeApiKeys
-                    }
-                )
-                Spacer(Modifier.height(12.dp))
+                EditorialTitle("Save or load a file", size = 21.sp, lineHeight = 27.sp)
+                Spacer(Modifier.height(10.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -320,6 +318,24 @@ fun BackupScreen(
                     )
                 }
                 Spacer(Modifier.height(8.dp))
+                Text(
+                    text = if (showBackupOptions) "Hide options" else "Include API keys / options",
+                    modifier = Modifier
+                        .clickable { showBackupOptions = !showBackupOptions }
+                        .padding(vertical = 4.dp),
+                    color = colors.textMuted,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                if (showBackupOptions) {
+                    ApiKeyToggleRow(
+                        checked = includeApiKeys,
+                        onToggle = {
+                            includeApiKeys = !includeApiKeys
+                            remoteStore.includeApiKeys = includeApiKeys
+                        }
+                    )
+                }
                 Text(
                     text = if (includeApiKeys) {
                         "Provider API keys are included in the backup. Keep the file private and delete old copies you no longer need."

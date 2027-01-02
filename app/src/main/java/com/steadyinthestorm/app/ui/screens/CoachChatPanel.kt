@@ -3,7 +3,6 @@ package com.steadyinthestorm.app.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -78,10 +78,9 @@ import java.util.Date
 import java.util.Locale
 
 private val chatSuggestions = listOf(
-    "My partner just accused me of something I did not do. What do I say?",
-    "We are in the middle of a fight about money. Help me pause it.",
-    "I gave in again to keep the peace. Help me see the pattern.",
-    "Help me plan for tonight's likely friction."
+    "They accused me of something",
+    "We're fighting about money",
+    "I gave in again to keep peace"
 )
 
 @Composable
@@ -119,6 +118,7 @@ internal fun ChatPanel(
     var typingLabel by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var showHistory by remember { mutableStateOf(false) }
+    var showCoachPicker by remember { mutableStateOf(false) }
     var toolbox by remember { mutableStateOf(db.toolboxItems()) }
     val scrollState = rememberScrollState()
 
@@ -141,9 +141,9 @@ internal fun ChatPanel(
         error = null
     }
 
-    val send: () -> Unit = send@{
-        val text = input.trim()
-        if (text.isBlank() || sending) return@send
+    val performSend: (String) -> Unit = performSend@{ raw ->
+        val text = raw.trim()
+        if (text.isBlank() || sending) return@performSend
         input = ""
         error = null
         sending = true
@@ -332,6 +332,7 @@ internal fun ChatPanel(
             }
         }
     }
+    val send: () -> Unit = { performSend(input) }
 
     Column(modifier = modifier.fillMaxSize()) {
         Row(
@@ -370,73 +371,44 @@ internal fun ChatPanel(
             )
         }
 
-        // Persona selector
+        // One compact coach selector keeps the chat itself uncluttered.
         if (therapists.isNotEmpty()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(start = 16.dp, end = 16.dp, top = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                therapists.forEach { therapist ->
-                    val active = !effectiveRoundtable && therapist.id == activeTherapist?.id
-                    PersonaChip(
-                        label = "${therapist.emoji.ifBlank { "🧭" }} ${therapist.name}",
-                        active = active,
-                        onClick = {
-                            if (sending) return@PersonaChip
-                            onSelectTherapist(therapist.id)
-                            if (roundtableEnabled) onRoundtableEnabledChange(false)
-                        }
-                    )
-                }
-                if (therapists.size >= 2) {
-                    PersonaChip(
-                        label = "👥 Roundtable",
-                        active = effectiveRoundtable,
-                        onClick = {
-                            if (sending) return@PersonaChip
-                            onRoundtableEnabledChange(!roundtableEnabled)
-                        }
-                    )
-                }
-            }
-        }
-
-        if (effectiveRoundtable) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
                     .padding(start = 16.dp, end = 16.dp, top = 8.dp)
             ) {
-                Text(
-                    text = "Panel members (${panelists.size}). Tap to include or remove. Minimum 2.",
-                    color = colors.textMuted,
-                    fontSize = 11.sp,
-                    lineHeight = 15.sp
-                )
-                Spacer(Modifier.height(6.dp))
-                Row(
+                Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        .clickable { showCoachPicker = true },
+                    shape = RoundedCornerShape(12.dp),
+                    color = colors.bgSubtle,
+                    contentColor = colors.textPrimary,
+                    border = BorderStroke(1.dp, colors.borderMuted)
                 ) {
-                    therapists.forEach { therapist ->
-                        val included = therapist.id in panelIds
-                        PersonaChip(
-                            label = "${therapist.emoji.ifBlank { "🧭" }} ${therapist.name}${if (included) " ✓" else ""}",
-                            active = included,
-                            onClick = {
-                                if (sending) return@PersonaChip
-                                if (included && panelIds.size <= 2) {
-                                    onToast("Keep at least two panelists")
-                                } else {
-                                    val updated = if (included) panelIds.filterNot { it == therapist.id } else panelIds + therapist.id
-                                    onRoundtableTherapistIdsChange(updated)
-                                }
-                            }
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (effectiveRoundtable) {
+                                "👥 Roundtable · ${panelists.size} voices"
+                            } else {
+                                "${activeTherapist?.emoji?.ifBlank { "🧭" } ?: "🧭"} ${activeTherapist?.name ?: "Coach"}"
+                            },
+                            modifier = Modifier.weight(1f),
+                            color = colors.textPrimary,
+                            fontSize = 14.sp,
+                            lineHeight = 19.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = "Change",
+                            color = colors.accent,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
@@ -461,25 +433,26 @@ internal fun ChatPanel(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 4.dp)
-                            .clickable { input = suggestion },
+                            .clickable { performSend(suggestion) },
                         shape = RoundedCornerShape(12.dp),
                         color = colors.bgSubtle,
                         contentColor = colors.textPrimary,
                         border = BorderStroke(1.dp, colors.borderMuted)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
                                 text = suggestion,
                                 modifier = Modifier.weight(1f),
-                                color = colors.textSecondary,
-                                fontSize = 13.sp,
-                                lineHeight = 19.sp
+                                color = colors.textPrimary,
+                                fontSize = 14.sp,
+                                lineHeight = 20.sp,
+                                fontWeight = FontWeight.SemiBold
                             )
                             Spacer(Modifier.width(8.dp))
-                            Text(text = "Use", color = colors.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text(text = "Send →", translate = false, color = colors.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -585,7 +558,7 @@ internal fun ChatPanel(
                 SteadyTextField(
                     value = input,
                     onValueChange = { input = it },
-                    placeholder = if (effectiveRoundtable) "Describe the moment for the panel..." else "Describe the moment or ask what to do...",
+                    placeholder = "What happened?",
                     modifier = Modifier.weight(1f),
                     singleLine = false,
                     minLines = 1,
@@ -621,30 +594,168 @@ internal fun ChatPanel(
             }
         )
     }
+
+    if (showCoachPicker) {
+        CoachPickerDialog(
+            therapists = therapists,
+            activeTherapistId = activeTherapist?.id.orEmpty(),
+            roundtableEnabled = effectiveRoundtable,
+            panelIds = panelIds,
+            onSelectTherapist = { id ->
+                onSelectTherapist(id)
+                if (roundtableEnabled) onRoundtableEnabledChange(false)
+                showCoachPicker = false
+            },
+            onToggleRoundtable = {
+                onRoundtableEnabledChange(!roundtableEnabled)
+            },
+            onTogglePanelist = { id ->
+                val included = id in panelIds
+                if (included && panelIds.size <= 2) {
+                    onToast("Keep at least two panelists")
+                } else {
+                    onRoundtableTherapistIdsChange(
+                        if (included) panelIds.filterNot { it == id } else panelIds + id
+                    )
+                }
+            },
+            onDismiss = { showCoachPicker = false }
+        )
+    }
 }
 
 @Composable
-private fun PersonaChip(
-    label: String,
-    active: Boolean,
-    onClick: () -> Unit
+private fun CoachPickerDialog(
+    therapists: List<Therapist>,
+    activeTherapistId: String,
+    roundtableEnabled: Boolean,
+    panelIds: List<String>,
+    onSelectTherapist: (String) -> Unit,
+    onToggleRoundtable: () -> Unit,
+    onTogglePanelist: (String) -> Unit,
+    onDismiss: () -> Unit
 ) {
     val colors = LocalSteadyColors.current
-    Surface(
-        modifier = Modifier.clickable { onClick() },
-        shape = RoundedCornerShape(12.dp),
-        color = if (active) colors.accent else colors.bgSubtle,
-        contentColor = if (active) colors.onAccent else colors.textSecondary,
-        border = BorderStroke(1.dp, if (active) colors.accent else colors.borderMuted)
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
-        Text(
-            text = label,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            fontSize = 12.sp,
-            lineHeight = 16.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1
-        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .imePadding()
+                .padding(16.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 440.dp)
+                    .heightIn(max = 640.dp),
+                shape = RoundedCornerShape(16.dp),
+                color = colors.bgElevated,
+                contentColor = colors.textPrimary,
+                border = BorderStroke(1.dp, colors.borderMuted)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    EditorialTitle("Who should help?", size = 22.sp, lineHeight = 28.sp)
+                    Text(
+                        text = "Pick one voice, or let a small panel answer together.",
+                        color = colors.textMuted,
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp
+                    )
+                    therapists.forEach { therapist ->
+                        val active = !roundtableEnabled && therapist.id == activeTherapistId
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onSelectTherapist(therapist.id) },
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (active) colors.accentSoft else colors.bgSubtle,
+                            border = BorderStroke(
+                                1.dp,
+                                if (active) colors.accent else colors.borderMuted
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "${therapist.emoji.ifBlank { "🧭" }}  ${therapist.name}",
+                                    translate = false,
+                                    modifier = Modifier.weight(1f),
+                                    color = colors.textPrimary,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = therapist.role,
+                                    color = colors.textMuted,
+                                    fontSize = 11.sp,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                    if (therapists.size >= 2) {
+                        SecondaryButton(
+                            text = if (roundtableEnabled) "✓ Roundtable is on" else "Use a roundtable instead",
+                            onClick = onToggleRoundtable,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        if (roundtableEnabled) {
+                            Text(
+                                text = "Tap to include or remove. At least two.",
+                                color = colors.textMuted,
+                                fontSize = 12.sp
+                            )
+                            therapists.forEach { therapist ->
+                                val included = therapist.id in panelIds
+                                Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { onTogglePanelist(therapist.id) },
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (included) colors.accentSoft else colors.bgSubtle,
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (included) colors.accent else colors.borderMuted
+                                    )
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "${therapist.emoji.ifBlank { "🧭" }}  ${therapist.name}",
+                                            translate = false,
+                                            modifier = Modifier.weight(1f),
+                                            color = colors.textPrimary,
+                                            fontSize = 13.sp
+                                        )
+                                        if (included) {
+                                            Text(text = "✓", translate = false, color = colors.accent, fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    SecondaryButton(
+                        text = "Done",
+                        onClick = onDismiss,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -690,11 +801,9 @@ private fun SteadyCardWelcome(
             BodyText(
                 text = when {
                     roundtable ->
-                        "One message goes to every panelist here. Each therapist answers from their own role, then a chair pulls the points into one plan with exact words."
-                    ai.isLocal ->
-                        "Describe one moment in plain words. ${therapist?.name ?: "Your coach"} keeps it short and practical, using your saved memory when it helps. On-device answers are shorter than cloud models."
+                        "One message. A few therapists answer. Then one short plan."
                     else ->
-                        "Describe one moment in plain words. ${therapist?.name ?: "Your coach"} helps you see what is in your control, what to say, and what to do next, using your saved memory when it helps."
+                        "Tell me what happened. I'll help with what to say next."
                 },
                 size = 13.sp,
                 lineHeight = 20.sp

@@ -24,7 +24,20 @@ class DailyLoopTranslationProofTest {
         "See past days",
         "0 of 2 done today",
         "1 of 2 done today",
-        "2 of 2 done today"
+        "2 of 2 done today",
+        "I need help now",
+        "Add details (optional)",
+        "Get a plan now",
+        "What happened?",
+        "Who should help?",
+        "Everything else",
+        "All tools",
+        "Save memory",
+        "Choose category",
+        "Use this provider",
+        "Delete this provider? Tap to confirm",
+        "Save or load a file",
+        "Privacy & data"
     )
 
     @Test

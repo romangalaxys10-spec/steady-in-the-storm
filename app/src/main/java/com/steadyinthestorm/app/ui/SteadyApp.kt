@@ -96,6 +96,7 @@ import com.steadyinthestorm.app.ui.screens.DailyLoopScreen
 import com.steadyinthestorm.app.ui.screens.GuideScreen
 import com.steadyinthestorm.app.ui.screens.MORE_AI
 import com.steadyinthestorm.app.ui.screens.MORE_BACKUP
+import com.steadyinthestorm.app.ui.screens.MORE_HOME
 import com.steadyinthestorm.app.ui.screens.MORE_MEMORY
 import com.steadyinthestorm.app.ui.screens.MORE_REFS
 import com.steadyinthestorm.app.ui.screens.MORE_THERAPISTS
@@ -160,7 +161,7 @@ fun SteadyApp() {
     var language by remember { mutableStateOf(AppLanguage.fromCode(store.language).code) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     var tabId by rememberSaveable { mutableStateOf(TAB_GUIDE) }
-    var moreSection by rememberSaveable { mutableStateOf(MORE_MEMORY) }
+    var moreSection by rememberSaveable { mutableStateOf(MORE_HOME) }
     var coachSection by rememberSaveable { mutableStateOf(COACH_CHAT) }
     var draftSituation by rememberSaveable { mutableStateOf("") }
 
@@ -682,7 +683,8 @@ fun SteadyApp() {
             }
             val effectiveMoreSection: String = when (resolvedTab) {
                 TAB_MEMORY, TAB_AI, TAB_REFS, TAB_THERAPISTS, TAB_TOOLBOX, TAB_BACKUP -> resolvedTab
-                else -> moreSection
+                TAB_MORE -> moreSection
+                else -> MORE_HOME
             }
             val wideCurrent: String = when {
                 resolvedTab == TAB_MORE -> when (moreSection) {
@@ -705,7 +707,10 @@ fun SteadyApp() {
                     .fillMaxSize()
                     .padding(bottom = bottomPadding)
                 when (resolvedTab) {
-                    TAB_GUIDE -> GuideScreen(modifier = modifier)
+                    TAB_GUIDE -> GuideScreen(
+                        modifier = modifier,
+                        onOpenSos = { tabId = TAB_SOS }
+                    )
                     TAB_SOS -> SosScreen(
                         modifier = modifier,
                         freezeEnd = freezeEnd,
@@ -840,7 +845,11 @@ fun SteadyApp() {
                         modifier = Modifier.align(Alignment.BottomCenter),
                         current = phoneCurrent,
                         onSelect = { id ->
-                            tabId = id
+                            if (id == TAB_MORE && resolvedTab == TAB_MORE && moreSection != MORE_HOME) {
+                                moreSection = MORE_HOME
+                            } else {
+                                tabId = id
+                            }
                         }
                     )
                 }

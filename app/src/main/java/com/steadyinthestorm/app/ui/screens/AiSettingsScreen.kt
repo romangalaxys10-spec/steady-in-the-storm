@@ -112,6 +112,7 @@ fun AiSettingsScreen(
     var deleteTarget by remember { mutableStateOf<AiProvider?>(null) }
     var testingId by remember { mutableStateOf<String?>(null) }
     var testResults by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var showSetupDetails by remember { mutableStateOf(false) }
 
     fun runTest(id: String) {
         if (testingId != null || id.isBlank()) return
@@ -166,9 +167,9 @@ fun AiSettingsScreen(
                         EditorialTitle("Use AI features", size = 25.sp, lineHeight = 31.sp)
                         Spacer(Modifier.height(7.dp))
                         BodyText(
-                            text = "Off keeps every non-AI tool working offline. On lets Steady send the text you enter, and the memories you allow, to the provider you choose. On-device models run only on this phone.",
-                            size = 13.sp,
-                            lineHeight = 20.sp
+                            text = "Off = fully offline. On = uses your chosen AI provider.",
+                            size = 14.sp,
+                            lineHeight = 21.sp
                         )
                     }
                     Spacer(Modifier.width(12.dp))
@@ -185,15 +186,26 @@ fun AiSettingsScreen(
                         )
                     )
                 }
-                Spacer(Modifier.height(14.dp))
-                InfoBox(label = "Current setup", text = "$aiStatusTitle\n$aiStatusDetail")
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = aiStatusTitle,
+                    color = colors.accent,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = if (showSetupDetails) "Hide details" else "What does this mean?",
+                    modifier = Modifier
+                        .clickable { showSetupDetails = !showSetupDetails }
+                        .padding(vertical = 4.dp),
+                    color = colors.textMuted,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                if (showSetupDetails) {
+                    BodyText(text = aiStatusDetail, size = 13.sp, lineHeight = 19.sp)
+                }
                 if (activeProviderId.isNotBlank()) {
-                    Spacer(Modifier.height(10.dp))
-                    SecondaryButton(
-                        text = if (testingId == activeProviderId) "Testing active setup..." else "Test active setup",
-                        onClick = { runTest(activeProviderId) },
-                        minHeight = 40.dp
-                    )
                     testResults[activeProviderId]?.let { result ->
                         Spacer(Modifier.height(6.dp))
                         Text(
@@ -215,20 +227,20 @@ fun AiSettingsScreen(
                 Column(modifier = Modifier.weight(1f)) {
                     EditorialTitle("AI Providers", size = 21.sp, lineHeight = 27.sp)
                     Text(
-                        text = "Use your own key. Models are fetched automatically after you save.",
+                        text = "Your key. Models load after saving.",
                         color = colors.textMuted,
                         fontSize = 12.sp,
                         lineHeight = 17.sp
                     )
                 }
                 Spacer(Modifier.width(10.dp))
-                SecondaryButton(
-                    text = "Add provider",
+                AccentButton(
+                    text = "+ Add provider",
                     onClick = {
                         editingProvider = null
                         showEditor = true
                     },
-                    minHeight = 42.dp
+                    minHeight = 50.dp
                 )
             }
 
@@ -417,6 +429,7 @@ private fun ProviderCard(
     onDelete: () -> Unit
 ) {
     val colors = LocalSteadyColors.current
+    var confirmDelete by remember { mutableStateOf(false) }
     SteadyCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(18.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -552,72 +565,46 @@ private fun ProviderCard(
         }
         Spacer(Modifier.height(11.dp))
 
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val narrow = maxWidth < 500.dp
-            if (narrow) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AccentButton(
-                            text = if (active) "In use" else "Use",
-                            onClick = onUse,
-                            enabled = !active,
-                            modifier = Modifier.weight(1f),
-                            minHeight = 40.dp
-                        )
-                        SecondaryButton(
-                            text = "Models",
-                            onClick = onModels,
-                            modifier = Modifier.weight(1f),
-                            minHeight = 40.dp
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SecondaryButton(
-                            text = if (testing) "Testing..." else "Test",
-                            onClick = { if (!testing) onTest() },
-                            modifier = Modifier.weight(1f),
-                            minHeight = 40.dp
-                        )
-                        SecondaryButton(
-                            text = "Delete",
-                            onClick = onDelete,
-                            modifier = Modifier.weight(1f),
-                            contentColor = colors.accent,
-                            minHeight = 40.dp
-                        )
-                    }
-                }
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AccentButton(
-                        text = if (active) "In use" else "Use",
-                        onClick = onUse,
-                        enabled = !active,
-                        modifier = Modifier.weight(1f),
-                        minHeight = 40.dp
-                    )
-                    SecondaryButton(
-                        text = "Models",
-                        onClick = onModels,
-                        modifier = Modifier.weight(1f),
-                        minHeight = 40.dp
-                    )
-                    SecondaryButton(
-                        text = if (testing) "Testing..." else "Test",
-                        onClick = { if (!testing) onTest() },
-                        modifier = Modifier.weight(1f),
-                        minHeight = 40.dp
-                    )
-                    SecondaryButton(
-                        text = "Delete",
-                        onClick = onDelete,
-                        modifier = Modifier.weight(1f),
-                        contentColor = colors.accent,
-                        minHeight = 40.dp
-                    )
-                }
-            }
+        AccentButton(
+            text = if (active) "✓ In use" else "Use this provider",
+            onClick = onUse,
+            enabled = !active,
+            modifier = Modifier.fillMaxWidth(),
+            minHeight = 52.dp
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            SecondaryButton(
+                text = "Models",
+                onClick = onModels,
+                modifier = Modifier.weight(1f)
+            )
+            SecondaryButton(
+                text = if (testing) "Testing..." else "Test",
+                onClick = { if (!testing) onTest() },
+                modifier = Modifier.weight(1f)
+            )
+            SecondaryButton(
+                text = "Edit",
+                onClick = onEdit,
+                modifier = Modifier.weight(1f)
+            )
         }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = if (confirmDelete) "Delete this provider? Tap to confirm" else "Delete provider",
+            modifier = Modifier
+                .clickable {
+                    if (confirmDelete) onDelete() else confirmDelete = true
+                }
+                .padding(horizontal = 4.dp, vertical = 8.dp),
+            color = if (confirmDelete) colors.accent else colors.textMuted,
+            fontSize = 12.sp,
+            fontWeight = if (confirmDelete) FontWeight.Bold else FontWeight.Medium
+        )
     }
 }
 

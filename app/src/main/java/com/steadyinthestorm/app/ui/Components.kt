@@ -11,6 +11,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +28,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -49,8 +52,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.VisualTransformation
@@ -152,7 +158,7 @@ fun AccentButton(
     Button(
         onClick = onClick,
         modifier = modifier
-            .heightIn(min = minHeight)
+            .heightIn(min = minHeight.coerceAtLeast(50.dp))
             .then(
                 if (enabled) Modifier
                 else Modifier.border(1.dp, colors.borderMuted, RoundedCornerShape(12.dp))
@@ -192,7 +198,7 @@ fun SecondaryButton(
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = minHeight),
+        modifier = modifier.heightIn(min = minHeight.coerceAtLeast(46.dp)),
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = colors.bgSubtle,
@@ -498,5 +504,39 @@ fun <T> AdaptiveColumnGrid(
                 }
             }
         }
+    }
+}
+
+/**
+ * Horizontal row with a soft edge fade so clipped chips clearly signal more content to swipe.
+ */
+@Composable
+fun FadingHorizontalRow(
+    modifier: Modifier = Modifier,
+    horizontalArrangement: Arrangement.Horizontal = Arrangement.spacedBy(8.dp),
+    fadeColor: Color = LocalSteadyColors.current.bgPrimary,
+    content: @Composable RowScope.() -> Unit
+) {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    Box(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = horizontalArrangement,
+            content = content
+        )
+        Box(
+            modifier = Modifier
+                .align(if (rtl) Alignment.CenterStart else Alignment.CenterEnd)
+                .width(28.dp)
+                .fillMaxHeight()
+                .background(
+                    Brush.horizontalGradient(
+                        if (rtl) listOf(fadeColor, Color.Transparent)
+                        else listOf(Color.Transparent, fadeColor)
+                    )
+                )
+        )
     }
 }

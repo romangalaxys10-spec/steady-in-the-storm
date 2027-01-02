@@ -1,5 +1,6 @@
 package com.steadyinthestorm.app.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -16,6 +17,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.steadyinthestorm.app.ui.LText as Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontStyle
@@ -23,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.steadyinthestorm.app.BuildConfig
 import com.steadyinthestorm.app.ui.AdaptiveColumnGrid
 import com.steadyinthestorm.app.ui.BodyText
 import com.steadyinthestorm.app.ui.EditorialTitle
@@ -100,10 +106,10 @@ fun ReferencesScreen(modifier: Modifier = Modifier) {
                 .padding(horizontal = 16.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            PrivacyCard()
             BibliographyCard()
+            PrivacyCard()
             Text(
-                text = "Steady in the Storm · Native Android edition 2.2.0",
+                text = "Steady in the Storm · Native Android edition ${BuildConfig.VERSION_NAME}",
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 4.dp, bottom = 8.dp),
@@ -119,36 +125,45 @@ fun ReferencesScreen(modifier: Modifier = Modifier) {
 @Composable
 private fun PrivacyCard() {
     val colors = LocalSteadyColors.current
+    var showDetails by remember { mutableStateOf(false) }
     SteadyCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(24.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionLabel("On This Device")
-            EditorialTitle("Private by Design", size = 21.sp, lineHeight = 27.sp)
-            BodyText(
-                text = "This is a native Android app. It works fully offline when AI mode is off. Because the app can also use AI, it has internet permission, which is used only for the AI features you turn on."
-            )
-            InfoBox(
-                label = "No Account",
-                text = "There is nothing to sign up for and nothing to log in to. Open the app and use the tools. For cloud AI you add your own provider and API key."
-            )
-            InfoBox(
-                label = "Stored Locally",
-                text = "Custom scripts, timers, rehearsals, audit entries, AI chat history, saved memories and insights are stored in the app's private storage on this device. API keys are stored there too, not sent anywhere else."
-            )
-            InfoBox(
-                label = "AI Data Flow",
-                text = "When AI mode is on, the text you enter, recent chat turns and memories allowed in the prompt are sent to the cloud provider you selected. When AI mode is off, or when you use an on-device model, no text leaves the phone."
-            )
-            InfoBox(
-                label = "You Control the Data",
-                text = "Delete individual memories, chats or insights in AI Coach and Memory. Clear saved Daily Loop data in the Daily Loop. Export your audit log as Markdown first if you want a copy."
-            )
+            EditorialTitle("Privacy & data", size = 21.sp, lineHeight = 27.sp)
             Text(
-                text = "This app is a self-management field guide, not a substitute for professional medical, legal, or crisis support.",
+                text = if (showDetails) "Hide details" else "Show details",
+                modifier = Modifier
+                    .clickable { showDetails = !showDetails }
+                    .padding(vertical = 4.dp),
                 color = colors.textMuted,
                 fontSize = 12.sp,
-                lineHeight = 18.sp,
-                fontStyle = FontStyle.Italic
+                fontWeight = FontWeight.SemiBold
             )
+            if (showDetails) {
+                BodyText(
+                    text = "Works fully offline when AI mode is off. Internet permission is used only for the AI features you turn on."
+                )
+                InfoBox(label = "No Account", text = "No sign-up. For cloud AI you add your own provider and API key.")
+                InfoBox(
+                    label = "Stored Locally",
+                    text = "Chats, memories, insights, timers and API keys stay in the app's private storage on this phone."
+                )
+                InfoBox(
+                    label = "AI Data Flow",
+                    text = "With cloud AI on, your text and allowed memories go to the provider you chose. With AI off or on-device, nothing leaves the phone."
+                )
+                InfoBox(
+                    label = "You Control the Data",
+                    text = "Delete items in Coach, Memory or Daily Loop. Export your audit log first if you want a copy."
+                )
+                Text(
+                    text = "Self-management guide, not a substitute for professional medical, legal or crisis support.",
+                    color = colors.textMuted,
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp,
+                    fontStyle = FontStyle.Italic
+                )
+            }
         }
     }
 }

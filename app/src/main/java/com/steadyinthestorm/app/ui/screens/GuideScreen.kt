@@ -1,16 +1,13 @@
 package com.steadyinthestorm.app.ui.screens
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,6 +20,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import com.steadyinthestorm.app.ui.LText as Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.SpanStyle
@@ -33,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.steadyinthestorm.app.ui.AccentButton
 import com.steadyinthestorm.app.ui.AccordionCard
 import com.steadyinthestorm.app.ui.AdaptiveColumnGrid
 import com.steadyinthestorm.app.ui.ArchwayIllustration
@@ -114,7 +116,7 @@ private val dynamics = listOf(
 )
 
 @Composable
-fun GuideScreen(modifier: Modifier = Modifier) {
+fun GuideScreen(modifier: Modifier = Modifier, onOpenSos: () -> Unit = {}) {
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -128,7 +130,7 @@ fun GuideScreen(modifier: Modifier = Modifier) {
                 .padding(horizontal = 16.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            GuideHero()
+            GuideHero(onOpenSos = onOpenSos)
             RulesSection()
             PsychologySection()
         }
@@ -136,7 +138,7 @@ fun GuideScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun GuideHero() {
+private fun GuideHero(onOpenSos: () -> Unit) {
     val colors = LocalSteadyColors.current
     SteadyCard(contentPadding = PaddingValues(24.dp)) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -151,7 +153,7 @@ private fun GuideHero() {
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        HeroCopy()
+                        HeroCopy(onOpenSos = onOpenSos)
                     }
                     Column(
                         modifier = Modifier.width(300.dp),
@@ -174,7 +176,7 @@ private fun GuideHero() {
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    HeroCopy()
+                    HeroCopy(onOpenSos = onOpenSos)
                     LighthouseIllustration(
                         Modifier
                             .widthIn(max = 300.dp)
@@ -196,54 +198,42 @@ private fun GuideHero() {
 }
 
 @Composable
-private fun HeroCopy() {
+private fun HeroCopy(onOpenSos: () -> Unit) {
     val colors = LocalSteadyColors.current
+    var showWhy by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Surface(
-            shape = RoundedCornerShape(50),
-            color = colors.accentSoft
-        ) {
-            Text(
-                text = "CORE PREMISE",
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                color = colors.accent,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.4.sp
-            )
-        }
+        SectionLabel("Stoic Field Guide")
         EditorialTitle(
             text = "Care Is Not Appeasement",
-            size = 29.sp,
-            lineHeight = 35.sp
+            size = 27.sp,
+            lineHeight = 33.sp
         )
         BodyText(
-            text = "When a partner is prone to sudden emotional storms, your natural instinct is to fix the problem and reason your way back to peace. Yet logistical fixes rarely calm an emotional trigger. Over-functioning only exhausts you and teaches the dynamic that escalation commands your attention.",
+            text = "Stay steady. Keep your tone. Choose your next move.",
             size = 15.sp,
-            lineHeight = 23.sp
+            lineHeight = 22.sp
         )
-        Surface(
+        AccentButton(
+            text = "I need help now",
+            onClick = onOpenSos,
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            color = colors.bgSubtle,
-            contentColor = colors.textPrimary,
-            border = BorderStroke(1.dp, colors.borderMuted)
-        ) {
-            Row(modifier = Modifier.height(IntrinsicSize.Min)) {
-                Box(
-                    modifier = Modifier
-                        .width(4.dp)
-                        .fillMaxHeight()
-                        .background(colors.accent)
-                )
-                Text(
-                    text = "Care is doing something decent because it aligns with your values. Appeasement is scrambling mid-storm just to make the tension stop. These four rules separate the two.",
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                    color = colors.textPrimary,
-                    fontSize = 14.sp,
-                    lineHeight = 21.sp
-                )
-            }
+            minHeight = 54.dp
+        )
+        Text(
+            text = if (showWhy) "Hide why" else "Why this works",
+            modifier = Modifier
+                .clickable { showWhy = !showWhy }
+                .padding(vertical = 4.dp),
+            color = colors.textMuted,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+        if (showWhy) {
+            BodyText(
+                text = "When a partner is prone to sudden emotional storms, fixing the logistics rarely calms the trigger. Over-functioning exhausts you and teaches the dynamic that escalation gets your attention. Care follows your values. Appeasement just makes the tension stop.",
+                size = 14.sp,
+                lineHeight = 21.sp
+            )
         }
     }
 }
@@ -270,7 +260,7 @@ private fun RuleCard(rule: RuleInfo, modifier: Modifier = Modifier) {
         eyebrow = "Rule ${rule.number.toString().padStart(2, '0')}",
         title = rule.title,
         modifier = modifier,
-        initiallyOpen = rule.number == 1
+        initiallyOpen = false
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
             when (rule.illustration) {

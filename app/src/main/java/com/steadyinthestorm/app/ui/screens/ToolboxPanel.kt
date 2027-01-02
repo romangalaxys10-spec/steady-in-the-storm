@@ -72,6 +72,7 @@ fun ToolboxPanel(
     var growing by remember { mutableStateOf(false) }
     var growingError by remember { mutableStateOf<String?>(null) }
     var showForm by remember { mutableStateOf(false) }
+    var showHow by remember { mutableStateOf(false) }
     var editingId by remember { mutableStateOf<String?>(null) }
     var formKind by remember { mutableStateOf(ToolboxKind.REPLY) }
     var formTitle by remember { mutableStateOf("") }
@@ -120,16 +121,27 @@ fun ToolboxPanel(
                 EditorialTitle("Your growing playbook", size = 24.sp, lineHeight = 30.sp)
                 Spacer(Modifier.height(8.dp))
                 BodyText(
-                    text = "Saved replies, practical suggestions and if-then plans for situations that are likely to come back. Add your own or let the coach grow the toolbox from your memories, recent chats and saved guidance.",
+                    text = "Ready-to-send lines and if-then plans. One tap adds more.",
                     size = 14.sp,
                     lineHeight = 21.sp
                 )
-                Spacer(Modifier.height(12.dp))
-                InfoBox(
-                    label = "How the toolbox grows",
-                    text = "After a coaching reply, the coach can quietly add one reusable item when something durable appears. Tap Grow with AI for a batch of 3 to 5 new items. Duplicate titles and contents are skipped, and you stay in control of what stays."
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = if (showHow) "Hide how it works" else "How it works",
+                    modifier = Modifier
+                        .clickable { showHow = !showHow }
+                        .padding(vertical = 4.dp),
+                    color = colors.textMuted,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
-                Spacer(Modifier.height(14.dp))
+                if (showHow) {
+                    InfoBox(
+                        label = "How the toolbox grows",
+                        text = "Tap Grow with AI for 3 to 5 new items from your memories and chats. Duplicates are skipped. You can add or delete anything by hand."
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
