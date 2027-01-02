@@ -24,6 +24,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,13 +39,19 @@ private const val UTTERANCE_ID = "steady-coach-reply"
 
 class TtsController(
     val speaking: Boolean,
-    val toggle: (String) -> Unit
+    val toggle: (String) -> Unit,
+    val speak: (String) -> Unit,
+    val stop: () -> Unit
 )
 
 @Composable
-fun rememberTtsController(onStatus: (String) -> Unit = {}): TtsController {
+fun rememberTtsController(
+    onStatus: (String) -> Unit = {},
+    onDone: () -> Unit = {}
+): TtsController {
     val context = LocalContext.current
     val strings = LocalAppStrings.current
+    val onDoneState = rememberUpdatedState(onDone)
     var engine by remember { mutableStateOf<TextToSpeech?>(null) }
     var ready by remember { mutableStateOf(false) }
     var speaking by remember { mutableStateOf(false) }
@@ -55,8 +62,14 @@ fun rememberTtsController(onStatus: (String) -> Unit = {}): TtsController {
         }
         created.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) { speaking = true }
-            override fun onDone(utteranceId: String?) { speaking = false }
-            override fun onError(utteranceId: String?) { speaking = false }
+            override fun onDone(utteranceId: String?) {
+                speaking = false
+                onDoneState.value()
+            }
+            override fun onError(utteranceId: String?) {
+                speaking = false
+                onDoneState.value()
+            }
         })
         engine = created
         onDispose {
@@ -66,37 +79,46 @@ fun rememberTtsController(onStatus: (String) -> Unit = {}): TtsController {
         }
     }
 
+    fun speakRaw(raw: String) {
+        val current = engine
+        if (current == null || !ready) {
+            onStatus(strings.t("Voice playback is not ready yet."))
+            return
+        }
+        val locale = Locale.forLanguageTag(speechLocale(strings.language))
+        val availability = current.setLanguage(locale)
+        if (availability == TextToSpeech.LANG_MISSING_DATA ||
+            availability == TextToSpeech.LANG_NOT_SUPPORTED
+        ) {
+            onStatus(strings.t("Voice for this language is not installed."))
+            return
+        }
+        val clean = raw
+            .replace(Regex("(?s)```.*?```"), " ")
+            .replace(Regex("[*_#`>\\[\\]]"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+        if (clean.isBlank()) return
+        val params = Bundle()
+        params.putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, UTTERANCE_ID)
+        current.speak(clean, TextToSpeech.QUEUE_FLUSH, params, UTTERANCE_ID)
+        speaking = true
+    }
+
     return TtsController(
         speaking = speaking,
+        speak = { speakRaw(it) },
+        stop = {
+            engine?.stop()
+            speaking = false
+        },
         toggle = { raw ->
-            val current = engine
-            if (current == null || !ready) {
-                onStatus(strings.t("Voice playback is not ready yet."))
-                return@TtsController
-            }
             if (speaking) {
-                current.stop()
+                engine?.stop()
                 speaking = false
-                return@TtsController
+            } else {
+                speakRaw(raw)
             }
-            val locale = Locale.forLanguageTag(speechLocale(strings.language))
-            val availability = current.setLanguage(locale)
-            if (availability == TextToSpeech.LANG_MISSING_DATA ||
-                availability == TextToSpeech.LANG_NOT_SUPPORTED
-            ) {
-                onStatus(strings.t("Voice for this language is not installed."))
-                return@TtsController
-            }
-            val clean = raw
-                .replace(Regex("(?s)```.*?```"), " ")
-                .replace(Regex("[*_#`>\\[\\]]"), " ")
-                .replace(Regex("\\s+"), " ")
-                .trim()
-            if (clean.isBlank()) return@TtsController
-            val params = Bundle()
-            params.putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, UTTERANCE_ID)
-            current.speak(clean, TextToSpeech.QUEUE_FLUSH, params, UTTERANCE_ID)
-            speaking = true
         }
     )
 }

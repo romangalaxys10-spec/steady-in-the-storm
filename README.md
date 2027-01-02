@@ -13,6 +13,7 @@ A native Android app for conflict coaching. It helps a person stay steady and mo
 - **Therapist personas and Roundtable.** Five built-in therapists (Steady, Marcus, Mira, Noor, Elias) each carry their own role, description and persona prompt. Edit them or add your own. Every therapist shares a human-voice prompt layer distilled from public humanization skills, so replies sound like a grounded person rather than a manual. Turn on Roundtable to hear two or more therapists answer the same situation one after another, then read a single chair summary that pulls the panel into one plan.
 - **Self-building toolbox.** A growing library of ready-to-send replies, practical suggestions and if-then plans for likely upcoming situations. Add items by hand, tap Grow with AI for a batch, or let the app quietly add one useful item after a cloud chat when Auto Toolbox is on.
 - **Simple, low-friction flows.** One clear action per screen, larger tap targets, and optional details tucked away until you ask for them.
+- **Speak to Therapist (on-demand live voice call).** Tap once in Coach for a hands-free voice call with any therapist. Talk about anything, at any time. The therapist uses your saved memories, recent chats, insights, toolbox, daily checks and morning plans for context, speaks back aloud, and listens again automatically. No audio is recorded.
 - **Generative UI cards (A2UI-inspired).** Coach replies can end with native one-tap cards: ready-to-send lines, interactive checklists, if-then plans and a reset launcher. Built from a strict allowlisted catalog, so no code or HTML is executed.
 - **First-run magic setup.** Four one-tap screens adapt language, starting tool and tone before you type anything. No account, skippable anytime, and existing installs never see it.
 - **Tactile, calm polish.** Spring-press buttons, subtle haptics, bouncing thinking dots, animated step transitions and a gentle check halo when both daily steps are done.
@@ -30,10 +31,10 @@ Download the latest APK from the Releases page and open it on an Android 8.0 (AP
 Updating from 2.2.0 or newer keeps your settings, AI providers and keys, chats, memories, therapists and toolbox. Android blocks an in-place update from 2.1.0 because the signing key changed; see `docs/UPGRADES.md` for what that means and how to back up first.
 
 - Package: `com.steadyinthestorm.app`
-- Version: 2.15.0 (version code 17)
-- Release APK: `dist/SteadyInTheStorm-v2.15.0.apk`
-- SHA-256 of `SteadyInTheStorm-v2.15.0.apk`:
-  `b10c07911d2ba2394dc330c6318f4291b12940089dbabac11bebc3a2d8b41f77`
+- Version: 2.16.0 (version code 18)
+- Release APK: `dist/SteadyInTheStorm-v2.16.0.apk`
+- SHA-256 of `SteadyInTheStorm-v2.16.0.apk`:
+  `8a77bad7e62fec53aa929ebbb9413d25738265c717e86ab577dd347857b94b5f`
 
 ## Build
 
@@ -78,4 +79,4 @@ Release signing reads `signing/keystore.properties` (not included in this reposi
 
 ## Status
 
-Full Android lint (`./gradlew :app:lint`), `lintVitalRelease` and 38 JVM tests in debug and release pass. The signed APK is verified. It has not yet been run on a physical device or emulator in the build environment, so visual and haptic checks on a real phone are still needed.
+Full Android lint (`./gradlew :app:lint`), `lintVitalRelease` and 41 JVM tests in debug and release pass. The signed APK is verified. It has not yet been run on a physical device or emulator in the build environment, so visual and haptic checks on a real phone are still needed.

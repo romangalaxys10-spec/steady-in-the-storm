@@ -64,7 +64,11 @@ class DailyLoopTranslationProofTest {
         "See the pattern",
         "Build a steady habit",
         "Your space is ready.",
-        "Open my space"
+        "Open my space",
+        "SPEAK TO THERAPIST",
+        "Listening...",
+        "Hands-free: on",
+        "Copy transcript"
     )
 
     @Test

@@ -79,6 +79,8 @@ import com.steadyinthestorm.app.ai.AppDatabase
 import com.steadyinthestorm.app.ai.LocalModels
 import com.steadyinthestorm.app.ai.ProviderType
 import com.steadyinthestorm.app.ai.Therapist
+import com.steadyinthestorm.app.ai.CallContextInput
+import com.steadyinthestorm.app.ai.TherapistCallContext
 import com.steadyinthestorm.app.ai.buildMemoryContext
 import com.steadyinthestorm.app.ai.guessModel
 import com.steadyinthestorm.app.data.Audit
@@ -108,6 +110,7 @@ import com.steadyinthestorm.app.ui.screens.MoreHubScreen
 import com.steadyinthestorm.app.ui.screens.ReferencesScreen
 import com.steadyinthestorm.app.ui.screens.SosScreen
 import com.steadyinthestorm.app.ui.screens.TherapistScreen
+import com.steadyinthestorm.app.ui.screens.TherapistCallOverlay
 import com.steadyinthestorm.app.ui.screens.ToolboxPanel
 import java.time.Instant
 import kotlinx.coroutines.delay
@@ -162,6 +165,7 @@ fun SteadyApp() {
     var theme by remember { mutableStateOf(store.theme) }
     var language by remember { mutableStateOf(AppLanguage.fromCode(store.language).code) }
     var showLanguageDialog by remember { mutableStateOf(false) }
+    var showTherapistCall by remember { mutableStateOf(false) }
     var showOnboarding by remember {
         mutableStateOf(
             OnboardingDecisions.shouldShow(
@@ -493,6 +497,26 @@ fun SteadyApp() {
 
     val appStrings = remember(language) { AppStrings(language) }
 
+    val callContext = remember(showTherapistCall, memories, activeTherapistId, audits, mornings) {
+        if (!showTherapistCall) "" else {
+            val conversationMessages = db.latestConversationId()?.let { db.messages(it) } ?: emptyList()
+            val auditList = audits.toSortedMap().toList().takeLast(3)
+            val morningList = mornings.toSortedMap().toList().takeLast(2)
+            TherapistCallContext.build(
+                CallContextInput(
+                    memories = memories,
+                    recentMessages = conversationMessages,
+                    insights = db.insights(),
+                    toolboxTitles = db.toolboxItems().take(8).map { it.title },
+                    recentAudits = auditList,
+                    recentMornings = morningList,
+                    therapist = therapists.firstOrNull { it.id == activeTherapistId },
+                    language = language
+                )
+            )
+        }
+    }
+
     SteadyTheme(theme = theme) {
         val colors = LocalSteadyColors.current
         CompositionLocalProvider(
@@ -761,6 +785,7 @@ fun SteadyApp() {
                         roundtableEnabled = roundtableEnabled,
                         roundtableTherapistIds = roundtableTherapistIds,
                         onSelectTherapist = onSelectTherapist,
+                        onOpenTherapistCall = { showTherapistCall = true },
                         onRoundtableEnabledChange = onRoundtableEnabledChange,
                         onRoundtableTherapistIdsChange = onRoundtableTherapistIdsChange,
                         onToolboxChanged = {},
@@ -878,6 +903,17 @@ fun SteadyApp() {
                     current = language,
                     onDismiss = { showLanguageDialog = false },
                     onSelect = selectLanguage
+                )
+            }
+
+            if (showTherapistCall) {
+                TherapistCallOverlay(
+                    ai = aiExecutor,
+                    therapist = therapists.firstOrNull { it.id == activeTherapistId },
+                    language = language,
+                    contextText = callContext,
+                    onDismiss = { showTherapistCall = false },
+                    onToast = showToast
                 )
             }
 

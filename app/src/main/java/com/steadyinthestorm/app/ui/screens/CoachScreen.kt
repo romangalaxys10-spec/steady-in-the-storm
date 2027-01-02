@@ -93,6 +93,7 @@ fun CoachScreen(
     roundtableEnabled: Boolean,
     roundtableTherapistIds: List<String>,
     onSelectTherapist: (String) -> Unit,
+    onOpenTherapistCall: () -> Unit,
     onRoundtableEnabledChange: (Boolean) -> Unit,
     onRoundtableTherapistIdsChange: (List<String>) -> Unit,
     onToolboxChanged: () -> Unit,
@@ -125,7 +126,12 @@ fun CoachScreen(
                     onOpenMemory = onOpenMemory
                 )
             } else {
-                CoachTopBar(ai = ai, section = section, onSectionChange = onSectionChange)
+                CoachTopBar(
+                    ai = ai,
+                    section = section,
+                    onSectionChange = onSectionChange,
+                    onOpenTherapistCall = onOpenTherapistCall
+                )
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -201,7 +207,8 @@ fun CoachScreen(
 private fun CoachTopBar(
     ai: AiExecutor,
     section: String,
-    onSectionChange: (String) -> Unit
+    onSectionChange: (String) -> Unit,
+    onOpenTherapistCall: () -> Unit
 ) {
     val colors = LocalSteadyColors.current
     Column(
@@ -257,6 +264,36 @@ private fun CoachTopBar(
                         maxLines = 1
                     )
                 }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .juicyPress(onClick = onOpenTherapistCall),
+            shape = RoundedCornerShape(14.dp),
+            color = colors.accentSoft,
+            contentColor = colors.textPrimary,
+            border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.55f))
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(text = "📞", translate = false, fontSize = 18.sp)
+                Text(
+                    text = "Speak to Therapist",
+                    modifier = Modifier.padding(start = 10.dp).weight(1f),
+                    color = colors.textPrimary,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "Live voice →",
+                    color = colors.accent,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
         Spacer(Modifier.height(6.dp))

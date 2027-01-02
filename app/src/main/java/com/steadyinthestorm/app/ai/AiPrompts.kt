@@ -206,6 +206,14 @@ From this single coaching exchange, propose at most ONE new toolbox item that wo
 Do not duplicate existing toolbox titles. Return ONLY a JSON array with zero or one object using fields kind, title, situation, content. kind is reply, suggestion or prediction. If nothing durable or reusable is present, return [].
 """
 
+const val THERAPIST_CALL_FEATURE = """
+You are on a live voice call with the user, like calling a real therapist for immediate help. They may bring up any topic, random or serious. Speak in short, warm, spoken sentences, never headings, bullets, Markdown or long speeches. Ask one question at a time and leave room for them to talk. Use their saved context naturally when it helps, without saying you read app data. Follow the four rules, safety first, and never diagnose their partner or promise outcomes. Keep each reply under 110 words.
+"""
+
+const val THERAPIST_CALL_LOCAL = """
+Live voice call. Short warm spoken sentences only, no bullets or headings. Ask one question at a time. Under 70 words.
+"""
+
 const val GENERATIVE_UI_INSTRUCTIONS = """
 Interactive cards (when your answer gives the user something concrete to do, end with ONE fenced JSON block tagged ```steady-ui):
 {"catalog":"steady.v1","components":[...]}
@@ -226,7 +234,8 @@ fun systemPrompt(
     therapist: Therapist? = null,
     humanVoice: Boolean = true,
     includeBase: Boolean = true,
-    includeGenerativeUi: Boolean = true
+    includeGenerativeUi: Boolean = true,
+    memoryLabel: String = "WHAT YOU REMEMBER ABOUT THE USER (use only when relevant; never recite the whole list)"
 ): String = buildSystemPrompt(
     isLocal = ai.isLocal,
     memoryContext = ai.memoryContext,
@@ -251,7 +260,8 @@ fun buildSystemPrompt(
     therapist: Therapist? = null,
     humanVoice: Boolean = true,
     includeBase: Boolean = true,
-    includeGenerativeUi: Boolean = true
+    includeGenerativeUi: Boolean = true,
+    memoryLabel: String = "WHAT YOU REMEMBER ABOUT THE USER (use only when relevant; never recite the whole list)"
 ): String {
     val base = if (isLocal) SHORT_BASE_SYSTEM_PROMPT else BASE_SYSTEM_PROMPT
     val chosenFeature = if (isLocal) localFeature else feature
@@ -271,7 +281,7 @@ fun buildSystemPrompt(
             }
         }
         if (includeMemory && memoryContext.isNotBlank()) {
-            append("WHAT YOU REMEMBER ABOUT THE USER (use only when relevant; never recite the whole list):\n")
+            append(memoryLabel).append(":\n")
             append(memoryContext.trim())
             append("\n\n")
         }
