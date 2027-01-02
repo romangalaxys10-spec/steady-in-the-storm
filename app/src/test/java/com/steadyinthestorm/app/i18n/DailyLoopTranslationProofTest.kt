@@ -37,7 +37,8 @@ class DailyLoopTranslationProofTest {
         "Use this provider",
         "Delete this provider? Tap to confirm",
         "Save or load a file",
-        "Privacy & data"
+        "Privacy & data",
+        "Change coach"
     )
 
     @Test

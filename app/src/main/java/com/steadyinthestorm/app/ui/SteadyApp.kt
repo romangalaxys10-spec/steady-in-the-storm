@@ -676,6 +676,7 @@ fun SteadyApp() {
             val wide = maxWidth >= 768.dp
             val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             val keyboardOpen = WindowInsets.ime.asPaddingValues().calculateBottomPadding() > 0.dp
+            val bottomBarHeight = 65.dp + navBottom
 
             val resolvedTab: String = when (tabId) {
                 TAB_GUIDE, TAB_SOS, TAB_COACH, TAB_LOOP, TAB_MEMORY, TAB_AI, TAB_REFS, TAB_THERAPISTS, TAB_TOOLBOX, TAB_BACKUP, TAB_MORE -> tabId
@@ -837,7 +838,7 @@ fun SteadyApp() {
                             .fillMaxWidth()
                             .background(colors.bgPrimary)
                     ) {
-                        content(if (keyboardOpen) 0.dp else 86.dp + navBottom)
+                        content(if (keyboardOpen) 0.dp else bottomBarHeight)
                     }
                 }
                 if (!keyboardOpen) {
@@ -867,7 +868,7 @@ fun SteadyApp() {
                 Surface(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(bottom = if (wide) 28.dp else if (keyboardOpen) 16.dp else 88.dp + navBottom)
+                        .padding(bottom = if (wide) 28.dp else if (keyboardOpen) 16.dp else bottomBarHeight + 8.dp)
                         .padding(horizontal = 24.dp)
                         .width(360.dp),
                     shape = RoundedCornerShape(50),

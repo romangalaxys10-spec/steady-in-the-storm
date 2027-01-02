@@ -22,10 +22,10 @@ Download the latest APK from the Releases page and open it on an Android 8.0 (AP
 Updating from 2.2.0 or newer keeps your settings, AI providers and keys, chats, memories, therapists and toolbox. Android blocks an in-place update from 2.1.0 because the signing key changed; see `docs/UPGRADES.md` for what that means and how to back up first.
 
 - Package: `com.steadyinthestorm.app`
-- Version: 2.8.0 (version code 10)
-- Release APK: `dist/SteadyInTheStorm-v2.8.0.apk`
-- SHA-256 of `SteadyInTheStorm-v2.8.0.apk`:
-  `f5f657d3974a617d4ad5de57653347c7864443870deb6c3f76c40d07eff188b2`
+- Version: 2.9.0 (version code 11)
+- Release APK: `dist/SteadyInTheStorm-v2.9.0.apk`
+- SHA-256 of `SteadyInTheStorm-v2.9.0.apk`:
+  `5f61781f8c998e45a0d7315fd254531802cf5c8b5f6f1ad9207391e35262851c`
 
 ## Build
 

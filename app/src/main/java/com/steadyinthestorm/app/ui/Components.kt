@@ -158,7 +158,7 @@ fun AccentButton(
     Button(
         onClick = onClick,
         modifier = modifier
-            .heightIn(min = minHeight.coerceAtLeast(50.dp))
+            .heightIn(min = minHeight.coerceAtLeast(52.dp))
             .then(
                 if (enabled) Modifier
                 else Modifier.border(1.dp, colors.borderMuted, RoundedCornerShape(12.dp))
@@ -198,7 +198,7 @@ fun SecondaryButton(
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = minHeight.coerceAtLeast(46.dp)),
+        modifier = modifier.heightIn(min = minHeight.coerceAtLeast(48.dp)),
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = colors.bgSubtle,
@@ -338,7 +338,8 @@ fun SteadyTextField(
     maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    trailingIcon: (@Composable () -> Unit)? = null
+    trailingIcon: (@Composable () -> Unit)? = null,
+    textStyle: TextStyle? = null
 ) {
     val colors = LocalSteadyColors.current
     OutlinedTextField(
@@ -355,7 +356,7 @@ fun SteadyTextField(
         keyboardOptions = keyboardOptions,
         trailingIcon = trailingIcon,
         shape = RoundedCornerShape(12.dp),
-        textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.textPrimary),
+        textStyle = (textStyle ?: MaterialTheme.typography.bodyMedium).copy(color = colors.textPrimary),
         colors = OutlinedTextFieldDefaults.colors(
             focusedTextColor = colors.textPrimary,
             unfocusedTextColor = colors.textPrimary,
@@ -526,17 +527,19 @@ fun FadingHorizontalRow(
             horizontalArrangement = horizontalArrangement,
             content = content
         )
-        Box(
-            modifier = Modifier
-                .align(if (rtl) Alignment.CenterStart else Alignment.CenterEnd)
-                .width(28.dp)
-                .fillMaxHeight()
-                .background(
-                    Brush.horizontalGradient(
-                        if (rtl) listOf(fadeColor, Color.Transparent)
-                        else listOf(Color.Transparent, fadeColor)
+        Box(modifier = Modifier.matchParentSize()) {
+            Box(
+                modifier = Modifier
+                    .align(if (rtl) Alignment.CenterStart else Alignment.CenterEnd)
+                    .width(28.dp)
+                    .fillMaxHeight()
+                    .background(
+                        Brush.horizontalGradient(
+                            if (rtl) listOf(fadeColor, Color.Transparent)
+                            else listOf(Color.Transparent, fadeColor)
+                        )
                     )
-                )
-        )
+            )
+        }
     }
 }

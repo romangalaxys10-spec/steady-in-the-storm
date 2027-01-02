@@ -243,9 +243,9 @@ private fun CoachTopBar(
                 ) {
                     Text(
                         text = label,
-                        modifier = Modifier.padding(horizontal = 15.dp, vertical = 12.dp),
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp,
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+                        fontSize = 15.sp,
+                        lineHeight = 20.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1
                     )

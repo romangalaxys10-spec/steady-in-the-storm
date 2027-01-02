@@ -20,7 +20,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import com.steadyinthestorm.app.ui.LText as Text
 import androidx.compose.runtime.Composable
@@ -123,6 +127,7 @@ internal fun ChatPanel(
     val scrollState = rememberScrollState()
 
     LaunchedEffect(messages.size, sending) {
+        if (messages.isEmpty() && !sending) return@LaunchedEffect
         delay(60)
         scrollState.animateScrollTo(scrollState.maxValue)
     }
@@ -352,22 +357,20 @@ internal fun ChatPanel(
                     else -> "Saved conversation"
                 },
                 modifier = Modifier.weight(1f),
-                color = colors.textMuted,
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 2
+                color = colors.textPrimary,
+                fontSize = 14.sp,
+                lineHeight = 19.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1
             )
             SecondaryButton(
                 text = "History",
-                onClick = { if (!sending) showHistory = true },
-                minHeight = 38.dp
+                onClick = { if (!sending) showHistory = true }
             )
             Spacer(Modifier.width(8.dp))
             SecondaryButton(
-                text = "New chat",
-                onClick = { newChat() },
-                minHeight = 38.dp
+                text = "+ New chat",
+                onClick = { newChat() }
             )
         }
 
@@ -383,12 +386,12 @@ internal fun ChatPanel(
                         .fillMaxWidth()
                         .clickable { showCoachPicker = true },
                     shape = RoundedCornerShape(12.dp),
-                    color = colors.bgSubtle,
+                    color = colors.accentSoft,
                     contentColor = colors.textPrimary,
-                    border = BorderStroke(1.dp, colors.borderMuted)
+                    border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.55f))
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
@@ -399,16 +402,23 @@ internal fun ChatPanel(
                             },
                             modifier = Modifier.weight(1f),
                             color = colors.textPrimary,
-                            fontSize = 14.sp,
-                            lineHeight = 19.sp,
+                            fontSize = 15.sp,
+                            lineHeight = 20.sp,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1
                         )
                         Text(
-                            text = "Change",
+                            text = "Change coach",
                             color = colors.accent,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Icon(
+                            imageVector = Icons.Outlined.ExpandMore,
+                            contentDescription = null,
+                            tint = colors.accent,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
@@ -427,35 +437,6 @@ internal fun ChatPanel(
             if (messages.isEmpty() && !sending) {
                 Spacer(Modifier.height(8.dp))
                 SteadyCardWelcome(ai = ai, therapist = activeTherapist, roundtable = effectiveRoundtable, panelists = panelists)
-                Spacer(Modifier.height(12.dp))
-                chatSuggestions.forEach { suggestion ->
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp)
-                            .clickable { performSend(suggestion) },
-                        shape = RoundedCornerShape(12.dp),
-                        color = colors.bgSubtle,
-                        contentColor = colors.textPrimary,
-                        border = BorderStroke(1.dp, colors.borderMuted)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = suggestion,
-                                modifier = Modifier.weight(1f),
-                                color = colors.textPrimary,
-                                fontSize = 14.sp,
-                                lineHeight = 20.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(text = "Send →", translate = false, color = colors.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
                 if (toolbox.isNotEmpty()) {
                     Spacer(Modifier.height(14.dp))
                     SectionLabel("From Your Toolbox", size = 10.sp)
@@ -537,6 +518,49 @@ internal fun ChatPanel(
             }
         }
 
+        if (messages.isEmpty() && !sending) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                chatSuggestions.forEach { suggestion ->
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { performSend(suggestion) },
+                        shape = RoundedCornerShape(12.dp),
+                        color = colors.bgSubtle,
+                        contentColor = colors.textPrimary,
+                        border = BorderStroke(1.dp, colors.borderMuted)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = suggestion,
+                                modifier = Modifier.weight(1f),
+                                color = colors.textPrimary,
+                                fontSize = 15.sp,
+                                lineHeight = 20.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = "Send →",
+                                translate = false,
+                                color = colors.accent,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -549,27 +573,30 @@ internal fun ChatPanel(
                     .height(1.dp)
                     .background(colors.borderMuted)
             )
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.Bottom
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 SteadyTextField(
                     value = input,
                     onValueChange = { input = it },
                     placeholder = "What happened?",
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp),
                     singleLine = false,
                     minLines = 1,
-                    maxLines = 4
+                    maxLines = 3,
+                    textStyle = MaterialTheme.typography.bodyLarge
                 )
-                Spacer(Modifier.width(8.dp))
                 AccentButton(
                     text = if (effectiveRoundtable) "Ask panel" else "Send",
                     onClick = send,
                     enabled = !sending && input.isNotBlank(),
-                    minHeight = 52.dp
+                    modifier = Modifier.fillMaxWidth(),
+                    minHeight = 54.dp
                 )
             }
         }

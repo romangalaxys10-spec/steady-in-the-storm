@@ -3622,6 +3622,7 @@ private val ruExtra: Map<String, String> = mapOf(
     "Privacy & data" to "Приватность и данные",
     "Show details" to "Показать подробности",
     "Hide details" to "Скрыть подробности",
+    "Change coach" to "Сменить коуча",
 )
 
 private val heExtra: Map<String, String> = mapOf(
@@ -3814,6 +3815,7 @@ private val heExtra: Map<String, String> = mapOf(
     "Privacy & data" to "פרטיות ונתונים",
     "Show details" to "הצג פרטים",
     "Hide details" to "הסתר פרטים",
+    "Change coach" to "החלף מאמן",
 )
 
 private val arExtra: Map<String, String> = mapOf(
@@ -4006,6 +4008,7 @@ private val arExtra: Map<String, String> = mapOf(
     "Privacy & data" to "الخصوصية والبيانات",
     "Show details" to "إظهار التفاصيل",
     "Hide details" to "إخفاء التفاصيل",
+    "Change coach" to "تغيير المدرب",
 )
 
 private val ukExtra: Map<String, String> = mapOf(
@@ -4198,6 +4201,7 @@ private val ukExtra: Map<String, String> = mapOf(
     "Privacy & data" to "Приватність і дані",
     "Show details" to "Показати деталі",
     "Hide details" to "Сховати деталі",
+    "Change coach" to "Змінити коуча",
 )
 
 private val kaExtra: Map<String, String> = mapOf(
@@ -4390,6 +4394,7 @@ private val kaExtra: Map<String, String> = mapOf(
     "Privacy & data" to "კონფიდენციალურობა და მონაცემები",
     "Show details" to "დეტალების ჩვენება",
     "Hide details" to "დეტალების დამალვა",
+    "Change coach" to "მწვრთნელის შეცვლა",
 )
 
 internal val translationsByLanguage: Map<String, Map<String, String>> = mapOf(
