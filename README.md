@@ -18,6 +18,8 @@ A native Android app for conflict coaching. It helps a person stay steady and mo
 
 Download the latest APK from the Releases page and open it on an Android 8.0 (API 26) or newer phone.
 
+Updating from 2.2.0 or newer keeps your settings, AI providers and keys, chats, memories, therapists and toolbox. Android blocks an in-place update from 2.1.0 because the signing key changed; see `docs/UPGRADES.md` for what that means and how to back up first.
+
 - Package: `com.steadyinthestorm.app`
 - Version: 2.5.0 (version code 7)
 - Release APK: `dist/SteadyInTheStorm-v2.5.0.apk`
@@ -46,6 +48,7 @@ Release signing reads `signing/keystore.properties` (not included in this reposi
 - `app/src/main/java/com/steadyinthestorm/app/ui/` — Compose screens and components
 - `app/src/main/res/` — fonts, launcher icon, localized app name
 - `docs/HUMAN_VOICE.md` — humanization skill sources and the voice rules used by every therapist
+- `docs/UPGRADES.md` — storage, migration and signature rules for app updates
 
 ## Privacy
 
