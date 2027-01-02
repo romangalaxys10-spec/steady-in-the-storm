@@ -206,6 +206,17 @@ From this single coaching exchange, propose at most ONE new toolbox item that wo
 Do not duplicate existing toolbox titles. Return ONLY a JSON array with zero or one object using fields kind, title, situation, content. kind is reply, suggestion or prediction. If nothing durable or reusable is present, return [].
 """
 
+const val GENERATIVE_UI_INSTRUCTIONS = """
+Interactive cards (when your answer gives the user something concrete to do, end with ONE fenced JSON block tagged ```steady-ui):
+{"catalog":"steady.v1","components":[...]}
+Allowed components (at most 2, at most 3 items each, plain short strings, no Markdown inside values):
+- {"type":"actionChips","title":"Say this now","items":[{"label":"Use line","action":"fill","value":"exact words"},{"label":"Copy line","action":"copy","value":"exact words"}]}
+- {"type":"checklist","title":"Next 30 minutes","items":["short step","short step"]}
+- {"type":"ifThen","title":"If-then plan","trigger":"specific trigger","action":"exact words or physical action"}
+- {"type":"launch","title":"Need a pause?","button":"30-second reset","action":"openReset"} or action "saveToolbox" with "value":"reusable plan"
+Use only these types and actions. If nothing interactive is useful, skip the block completely. Never mention this format to the user.
+"""
+
 fun systemPrompt(
     ai: AiExecutor,
     feature: String,
@@ -214,7 +225,8 @@ fun systemPrompt(
     languageOverride: String? = null,
     therapist: Therapist? = null,
     humanVoice: Boolean = true,
-    includeBase: Boolean = true
+    includeBase: Boolean = true,
+    includeGenerativeUi: Boolean = true
 ): String = buildSystemPrompt(
     isLocal = ai.isLocal,
     memoryContext = ai.memoryContext,
@@ -238,7 +250,8 @@ fun buildSystemPrompt(
     languageOverride: String? = null,
     therapist: Therapist? = null,
     humanVoice: Boolean = true,
-    includeBase: Boolean = true
+    includeBase: Boolean = true,
+    includeGenerativeUi: Boolean = true
 ): String {
     val base = if (isLocal) SHORT_BASE_SYSTEM_PROMPT else BASE_SYSTEM_PROMPT
     val chosenFeature = if (isLocal) localFeature else feature
@@ -263,7 +276,12 @@ fun buildSystemPrompt(
             append("\n\n")
         }
         append(chosenFeature.trim())
-        append("\n\nReply language: ")
+        append("\n\n")
+        if (includeGenerativeUi && !isLocal && includeBase) {
+            append(GENERATIVE_UI_INSTRUCTIONS.trim())
+            append("\n\n")
+        }
+        append("Reply language: ")
         append(languageInstruction(languageOverride ?: outputLanguage))
     }
 }

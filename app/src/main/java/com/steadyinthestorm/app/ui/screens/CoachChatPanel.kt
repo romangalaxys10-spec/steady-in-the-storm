@@ -69,6 +69,7 @@ import com.steadyinthestorm.app.ai.Therapist
 import com.steadyinthestorm.app.ai.ToolboxGrower
 import com.steadyinthestorm.app.ai.ToolboxItem
 import com.steadyinthestorm.app.ai.ToolboxKind
+import com.steadyinthestorm.app.ai.SteadyUiParser
 import com.steadyinthestorm.app.ai.isDuplicateMemory
 import com.steadyinthestorm.app.ai.parseMemoryCandidate
 import com.steadyinthestorm.app.ai.systemPrompt
@@ -82,6 +83,8 @@ import com.steadyinthestorm.app.ui.LocalAppStrings
 import com.steadyinthestorm.app.ui.LocalSteadyColors
 import com.steadyinthestorm.app.ui.SecondaryButton
 import com.steadyinthestorm.app.ui.TypingDots
+import com.steadyinthestorm.app.ui.generative.SteadySurface
+import com.steadyinthestorm.app.ui.generative.SteadyUiAction
 import com.steadyinthestorm.app.ui.rememberSteadyHaptics
 import com.steadyinthestorm.app.ui.SectionLabel
 import com.steadyinthestorm.app.ui.SteadyCard
@@ -138,6 +141,7 @@ internal fun ChatPanel(
     var error by remember { mutableStateOf<String?>(null) }
     var showHistory by remember { mutableStateOf(false) }
     var showCoachPicker by remember { mutableStateOf(false) }
+    var showReset by remember { mutableStateOf(false) }
     var attachments by remember { mutableStateOf<List<AttachedFile>>(emptyList()) }
     var processingAttachment by remember { mutableStateOf(false) }
     var toolbox by remember { mutableStateOf(db.toolboxItems()) }
@@ -574,7 +578,28 @@ internal fun ChatPanel(
                         onCopy = {
                             if (copyToClipboard(context, message.content)) onToast("Copied to clipboard")
                             else onToast("Could not copy text")
-                        }
+                        },
+                        onFill = { text ->
+                            input = text
+                            onToast("Ready to send. Review and tap Send.")
+                        },
+                        onSaveToolbox = { title, content ->
+                            db.saveToolboxItem(
+                                ToolboxItem(
+                                    id = "tb-ai-${System.currentTimeMillis()}",
+                                    kind = ToolboxKind.SUGGESTION,
+                                    title = title.take(100),
+                                    situation = "From coach chat",
+                                    content = content.take(2400),
+                                    source = "Coach card",
+                                    language = ai.outputLanguage
+                                )
+                            )
+                            toolbox = db.toolboxItems()
+                            onToolboxChanged()
+                            onToast("Saved to Toolbox")
+                        },
+                        onOpenReset = { showReset = true }
                     )
                     Spacer(Modifier.height(10.dp))
                 }
@@ -797,6 +822,16 @@ internal fun ChatPanel(
             onDismiss = { showCoachPicker = false }
         )
     }
+
+    if (showReset) {
+        ResetOverlay(
+            onDismiss = { showReset = false },
+            onComplete = {
+                showReset = false
+                onToast("Reset complete. You're steady.")
+            }
+        )
+    }
 }
 
 @Composable
@@ -1004,8 +1039,16 @@ private fun SteadyCardWelcome(
 }
 
 @Composable
-private fun MessageBubble(message: ChatMessage, onCopy: () -> Unit) {
+private fun MessageBubble(
+    message: ChatMessage,
+    onCopy: () -> Unit,
+    onFill: (String) -> Unit,
+    onSaveToolbox: (String, String) -> Unit,
+    onOpenReset: () -> Unit
+) {
     val colors = LocalSteadyColors.current
+    val context = LocalContext.current
+    val surface = remember(message.content) { SteadyUiParser.parse(message.content) }
     val isUser = message.role == "user"
     val speaker = when {
         message.therapistName.isBlank() -> "COACH"
@@ -1065,12 +1108,25 @@ private fun MessageBubble(message: ChatMessage, onCopy: () -> Unit) {
                     )
                 } else {
                     AiMarkdown(
-                        text = message.content,
+                        text = surface.text,
                         modifier = Modifier.fillMaxWidth(),
                         color = colors.textPrimary,
                         fontSize = 14.sp,
                         lineHeight = 22.sp,
                         headingSize = 17.sp
+                    )
+                    SteadySurface(
+                        components = surface.components,
+                        onAction = { action ->
+                            when (action) {
+                                is SteadyUiAction.Fill -> onFill(action.text)
+                                is SteadyUiAction.Copy -> {
+                                    if (copyToClipboard(context, action.text)) onCopy()
+                                }
+                                is SteadyUiAction.SaveToolbox -> onSaveToolbox(action.title, action.content)
+                                SteadyUiAction.OpenReset -> onOpenReset()
+                            }
+                        }
                     )
                 }
             }

@@ -49,6 +49,8 @@ import com.steadyinthestorm.app.ai.isDuplicateMemory
 import com.steadyinthestorm.app.ai.languageInstruction
 import com.steadyinthestorm.app.ai.parseMemoryCandidate
 import com.steadyinthestorm.app.ai.systemPrompt
+import com.steadyinthestorm.app.ai.ToolboxItem
+import com.steadyinthestorm.app.ai.ToolboxKind
 import com.steadyinthestorm.app.i18n.AppLanguage
 import com.steadyinthestorm.app.ui.AccentButton
 import com.steadyinthestorm.app.ui.AiMarkdown
@@ -86,6 +88,7 @@ internal fun QuickSosPanel(
     var need by remember { mutableStateOf(sosNeeds.first()) }
     var partnerWords by remember { mutableStateOf("") }
     var showDetails by remember { mutableStateOf(false) }
+    var showReset by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var result by remember { mutableStateOf<String?>(null) }
@@ -205,8 +208,8 @@ internal fun QuickSosPanel(
                     if (copyToClipboard(context, reply)) onToast("Copied to clipboard")
                     else onToast("Could not copy text")
                 },
-                savedLabel = "Saved to AI Coach > Saved"
-            ) {
+                savedLabel = "Saved to AI Coach > Saved",
+                actions = {
                 SecondaryButton(
                     text = "Debrief later",
                     onClick = {
@@ -215,7 +218,10 @@ internal fun QuickSosPanel(
                     },
                     minHeight = 38.dp
                 )
-            }
+                },
+                onSaveToolbox = { title, content -> saveCardToToolbox(db, title, content, onToast) },
+                onOpenReset = { showReset = true }
+            )
         }
         if (result == null && !loading) {
             Text(
@@ -227,6 +233,15 @@ internal fun QuickSosPanel(
                 textAlign = TextAlign.Center
             )
         }
+    }
+    if (showReset) {
+        ResetOverlay(
+            onDismiss = { showReset = false },
+            onComplete = {
+                showReset = false
+                onToast("Reset complete. You're steady.")
+            }
+        )
     }
 }
 
@@ -382,8 +397,8 @@ internal fun ReplyLabPanel(
                     if (copyToClipboard(context, reply)) onToast("Copied to clipboard")
                     else onToast("Could not copy text")
                 },
-                savedLabel = "Saved to AI Coach > Saved"
-            ) {
+                savedLabel = "Saved to AI Coach > Saved",
+                actions = {
                 SecondaryButton(
                     text = "Save to Phrasebook",
                     onClick = {
@@ -397,7 +412,9 @@ internal fun ReplyLabPanel(
                     },
                     minHeight = 38.dp
                 )
-            }
+                },
+                onSaveToolbox = { title, content -> saveCardToToolbox(db, title, content, onToast, ToolboxKind.REPLY) }
+            )
         }
     }
 }
@@ -564,7 +581,8 @@ internal fun DebriefPanel(
                     if (copyToClipboard(context, reply)) onToast("Copied to clipboard")
                     else onToast("Could not copy text")
                 },
-                savedLabel = memoryNote ?: "Saved to AI Coach > Saved"
+                savedLabel = memoryNote ?: "Saved to AI Coach > Saved",
+                onSaveToolbox = { title, content -> saveCardToToolbox(db, title, content, onToast) }
             )
         }
         if (result == null && !loading) {
@@ -800,4 +818,25 @@ private fun parseLooseMemory(text: String): Pair<String, String>? {
     val firstLine = cleaned.lines().map { it.trim() }.firstOrNull { it.isNotBlank() } ?: return null
     if (firstLine.length < 10) return null
     return "About me" to firstLine.take(280)
+}
+
+private fun saveCardToToolbox(
+    db: AppDatabase,
+    title: String,
+    content: String,
+    onToast: (String) -> Unit,
+    kind: String = ToolboxKind.SUGGESTION
+) {
+    db.saveToolboxItem(
+        ToolboxItem(
+            id = "tb-gen-${System.currentTimeMillis()}",
+            kind = kind,
+            title = title.take(100),
+            situation = "From AI coach card",
+            content = content.take(2400),
+            source = "AI card",
+            language = "en"
+        )
+    )
+    onToast("Saved to Toolbox")
 }

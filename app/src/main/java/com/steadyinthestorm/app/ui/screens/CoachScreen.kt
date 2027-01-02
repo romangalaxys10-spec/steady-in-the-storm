@@ -38,11 +38,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.steadyinthestorm.app.ai.AiExecutor
 import com.steadyinthestorm.app.ai.AppDatabase
+import com.steadyinthestorm.app.ai.SteadyUiParser
 import com.steadyinthestorm.app.ai.Therapist
 import com.steadyinthestorm.app.ui.AccentButton
 import com.steadyinthestorm.app.ui.AiMarkdown
@@ -50,6 +52,9 @@ import com.steadyinthestorm.app.ui.BodyText
 import com.steadyinthestorm.app.ui.EditorialTitle
 import com.steadyinthestorm.app.ui.FadingHorizontalRow
 import com.steadyinthestorm.app.ui.ListenButton
+import com.steadyinthestorm.app.ui.copyToClipboard
+import com.steadyinthestorm.app.ui.generative.SteadySurface
+import com.steadyinthestorm.app.ui.generative.SteadyUiAction
 import com.steadyinthestorm.app.ui.juicyPress
 import com.steadyinthestorm.app.ui.LocalSteadyColors
 import com.steadyinthestorm.app.ui.SecondaryButton
@@ -487,9 +492,13 @@ internal fun AiResultCard(
     content: String,
     onCopy: () -> Unit,
     savedLabel: String? = null,
-    actions: @Composable RowScope.() -> Unit = {}
+    actions: @Composable RowScope.() -> Unit = {},
+    onSaveToolbox: ((String, String) -> Unit)? = null,
+    onOpenReset: (() -> Unit)? = null
 ) {
     val colors = LocalSteadyColors.current
+    val context = LocalContext.current
+    val surface = remember(content) { SteadyUiParser.parse(content) }
     SteadyCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -516,12 +525,30 @@ internal fun AiResultCard(
         )
         Spacer(Modifier.height(10.dp))
         AiMarkdown(
-            text = content,
+            text = surface.text,
             modifier = Modifier.fillMaxWidth(),
             color = colors.textPrimary,
             fontSize = 14.sp,
             lineHeight = 22.sp,
             headingSize = 17.sp
+        )
+        SteadySurface(
+            components = surface.components,
+            onAction = { action ->
+                when (action) {
+                    is SteadyUiAction.Copy -> {
+                        if (copyToClipboard(context, action.text)) onCopy()
+                    }
+                    is SteadyUiAction.Fill -> {
+                        if (copyToClipboard(context, action.text)) onCopy()
+                    }
+                    is SteadyUiAction.SaveToolbox -> {
+                        if (onSaveToolbox != null) onSaveToolbox(action.title, action.content)
+                        else if (copyToClipboard(context, action.content)) onCopy()
+                    }
+                    SteadyUiAction.OpenReset -> onOpenReset?.invoke()
+                }
+            }
         )
         Spacer(Modifier.height(12.dp))
         Row(
