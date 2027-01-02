@@ -35,7 +35,7 @@ Updating from 2.2.0 or newer keeps your settings, AI providers and keys, chats, 
 - Version: 2.21.0 (version code 23)
 - Release APK: `dist/SteadyInTheStorm-v2.21.0.apk`
 - SHA-256 of `SteadyInTheStorm-v2.21.0.apk`:
-  `17c57455c5d900e9e231c646de4c70c4c1145c6f32ddcf8a04533f6d1d18c53a`
+  `77d5f019a9082aab5c1d5ba817623936fe75532c08670cea408029af7c0c5e33`
 
 ## Build
 
